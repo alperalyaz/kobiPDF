@@ -1,0 +1,45 @@
+# Builds the Microsoft Store package (MSIX/APPX) and the Windows installer on a Windows runner.
+# The Store signs the package on submission, so no secrets are needed. Runs for release branches
+# (bekleyen/surum-*), `windows-v*` tags and by hand; the files are kept as workflow artifacts.
+name: Windows Store package
+
+on:
+  push:
+    branches: ['bekleyen/surum-*']
+    tags: ['windows-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check that every bundled font saves correctly
+        run: npm run check:fonts
+
+      - name: Build the Store package and the installer
+        run: npm run dist:win -- --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kobiPDF-windows-store
+          path: release/*/*.appx
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kobiPDF-windows-setup
+          path: release/*/*.exe
+          if-no-files-found: error
