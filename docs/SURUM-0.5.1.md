@@ -53,3 +53,12 @@ en-US:
 
 ## 3. Yükleme bittikten sonra
 `bekleyen/surum-0.5.1` dalını `main`'e birleştirmek ayrı bir iştir; kullanıcı "deploy" demeden yapma.
+
+## Yapıldı (2026-12-01, yerel oturum)
+- MSIX yerelde derlendi (`npm run dist:win`; önce `node node_modules/electron/install.js`): `release/0.5.1/kobiPDF-0.5.1-Store.appx`,
+  kimlik Hidroteknik.kobiPDF 0.5.1.0. `npm run check:fonts` geçti; paketlenmiş program bir PDF'i açıp doğru gösterdi.
+- Partner Center: Submission 3'e 0.5.1 paketi yüklendi (0.5.0 otomatik kaldırıldı), Türkçe ve İngilizce "yenilikler"
+  yazıldı, sertifikaya gönderildi ("Update in certification"). Store metni Windows'a uyarlandı
+  ("bilgisayarın diliyle", "bazı yazı tiplerinde").
+- Play: kapalı test (Alpha) kanalına 50100 (0.5.1) sürümü, tr-TR/en-US notlarıyla oluşturuldu ve incelemeye gönderildi.
+  Tek uyarı: deobfuscation dosyası yok (R8 kapalı, 0.5.0'da da aynı).
