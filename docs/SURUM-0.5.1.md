@@ -13,22 +13,11 @@ dosyaları mağazalara yükleyecek. Kullanıcıya iş yükleme: yapabildiğin he
 - Kayıtlı imza ve kaşelere ad verilebilir; silme düğmeleri başlıktan ayrıldı.
 - Mac'te ya da bazı uygulamalarda oluşturulan Türkçe dosya adları sekmede ve başlıkta kutucuksuz görünür.
 
-## 1. Microsoft Store paketi (MSIX) - yalnız Windows'ta derlenir
-
-    git fetch origin bekleyen/surum-0.5.1
-    git checkout bekleyen/surum-0.5.1
-    npm ci
-    node node_modules\electron\install.js
-    npm run dist:win
-
-`npm ci` Electron'un kendi programını silebilir; ikinci satır onu geri indirir ("Electron uninstall" hatası bundandır).
-Çıktı: `release\0.5.1\kobiPDF-0.5.1-Store.appx` (Store paketi). Aynı klasördeki `kobiPDF-Setup-0.5.1.exe`
-Store'a gitmez.
-
-Yüklemeden önce bir kez dene (2 dakika): kurulum dosyasıyla aç, bir PDF'e "Metin Ekle" ile yazı ekle, kaydet,
-yeniden aç; yazı tam görünmeli. İstersen `npm run check:fonts -- C:\Windows\Fonts` ile gerçek Windows yazı
-tiplerinin de doğru gömüldüğünü gör; "SUBSET BROKEN" çıkan olursa kullanıcıya söyle (o yazı tipi `fonts.ts`
-içinde tam gömülmeye alınmalı).
+## 1. Microsoft Store paketi (MSIX / APPX)
+GitHub Actions "Windows Store package" iş akışı (`.github/workflows/windows-store.yml`, Windows makinesinde) paketi
+üretti ve kullanıcıya verildi: `kobiPDF-0.5.1-Store.appx` (kimlik Hidroteknik.kobiPDF, sürüm 0.5.1.0). Aynı
+çalışmada `npm run check:fonts` gerçek Windows'ta geçti. Dosya kullanıcıda yoksa: GitHub > Actions > Windows Store
+package > `bekleyen/surum-0.5.1` için son başarılı çalışma > `kobiPDF-windows-store` eki.
 
 Partner Center: kobiPDF > Yeni gönderim (Start update) > Paketler: `.appx` dosyasını yükle, eski 0.5.0 paketini
 kaldır > Mağaza listeleri > Türkçe ve İngilizce "Bu sürümdeki yenilikler" alanına aşağıdaki metni yaz >
