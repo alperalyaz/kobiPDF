@@ -14,7 +14,7 @@ import {
   type PDFPage
 } from 'pdf-lib'
 import type { PageSize } from '../store/useAppStore'
-import { fallbackFamily, getFontBytes, layoutLines, lineHeight } from './fonts'
+import { fallbackFamily, getFontBytes, layoutLines, lineHeight, canSubset } from './fonts'
 import { markupLineWidth } from './layout'
 import { eraseText } from './eraseText'
 import { hexToRgb } from './geometry'
@@ -47,7 +47,7 @@ function embedFont(ctx: Context, style: TextStyle): Promise<PDFFont> {
   const key = `${style.font}-${style.bold}-${style.italic}`
   let font = ctx.fonts.get(key)
   if (!font) {
-    font = getFontBytes(style).then((bytes) => ctx.doc.embedFont(bytes, { subset: true }))
+    font = getFontBytes(style).then((bytes) => ctx.doc.embedFont(bytes, { subset: canSubset(style.font) }))
     ctx.fonts.set(key, font)
   }
   return font
@@ -67,7 +67,7 @@ function coversText(font: PDFFont, text: string): boolean {
 
 /**
  * The face for `style`, or its bundled fallback (DejaVu, wide coverage) when a character is missing:
- * pdf-lib would otherwise save an empty box for it (e.g. ₺ in Carlito or Cousine).
+ * pdf-lib would otherwise save an empty box for it (e.g. ₺ in Carlito or Liberation Mono).
  */
 async function fontWithAllGlyphs(ctx: Context, style: TextStyle, text: string): Promise<PDFFont> {
   const font = await embedFont(ctx, style)

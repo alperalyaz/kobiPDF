@@ -11,22 +11,22 @@ import monoRegular from 'dejavu-fonts-ttf/ttf/DejaVuSansMono.ttf?url'
 import monoBold from 'dejavu-fonts-ttf/ttf/DejaVuSansMono-Bold.ttf?url'
 import monoItalic from 'dejavu-fonts-ttf/ttf/DejaVuSansMono-Oblique.ttf?url'
 import monoBoldItalic from 'dejavu-fonts-ttf/ttf/DejaVuSansMono-BoldOblique.ttf?url'
-import arimoRegular from '@expo-google-fonts/arimo/400Regular/Arimo_400Regular.ttf?url'
-import arimoBold from '@expo-google-fonts/arimo/700Bold/Arimo_700Bold.ttf?url'
-import arimoItalic from '@expo-google-fonts/arimo/400Regular_Italic/Arimo_400Regular_Italic.ttf?url'
-import arimoBoldItalic from '@expo-google-fonts/arimo/700Bold_Italic/Arimo_700Bold_Italic.ttf?url'
-import tinosRegular from '@expo-google-fonts/tinos/400Regular/Tinos_400Regular.ttf?url'
-import tinosBold from '@expo-google-fonts/tinos/700Bold/Tinos_700Bold.ttf?url'
-import tinosItalic from '@expo-google-fonts/tinos/400Regular_Italic/Tinos_400Regular_Italic.ttf?url'
-import tinosBoldItalic from '@expo-google-fonts/tinos/700Bold_Italic/Tinos_700Bold_Italic.ttf?url'
-import cousineRegular from '@expo-google-fonts/cousine/400Regular/Cousine_400Regular.ttf?url'
-import cousineBold from '@expo-google-fonts/cousine/700Bold/Cousine_700Bold.ttf?url'
-import cousineItalic from '@expo-google-fonts/cousine/400Regular_Italic/Cousine_400Regular_Italic.ttf?url'
-import cousineBoldItalic from '@expo-google-fonts/cousine/700Bold_Italic/Cousine_700Bold_Italic.ttf?url'
-import carlitoRegular from '@expo-google-fonts/carlito/400Regular/Carlito_400Regular.ttf?url'
-import carlitoBold from '@expo-google-fonts/carlito/700Bold/Carlito_700Bold.ttf?url'
-import carlitoItalic from '@expo-google-fonts/carlito/400Regular_Italic/Carlito_400Regular_Italic.ttf?url'
-import carlitoBoldItalic from '@expo-google-fonts/carlito/700Bold_Italic/Carlito_700Bold_Italic.ttf?url'
+import libSansRegular from '../assets/fonts/liberation/LiberationSans-Regular.ttf?url'
+import libSansBold from '../assets/fonts/liberation/LiberationSans-Bold.ttf?url'
+import libSansItalic from '../assets/fonts/liberation/LiberationSans-Italic.ttf?url'
+import libSansBoldItalic from '../assets/fonts/liberation/LiberationSans-BoldItalic.ttf?url'
+import libSerifRegular from '../assets/fonts/liberation/LiberationSerif-Regular.ttf?url'
+import libSerifBold from '../assets/fonts/liberation/LiberationSerif-Bold.ttf?url'
+import libSerifItalic from '../assets/fonts/liberation/LiberationSerif-Italic.ttf?url'
+import libSerifBoldItalic from '../assets/fonts/liberation/LiberationSerif-BoldItalic.ttf?url'
+import libMonoRegular from '../assets/fonts/liberation/LiberationMono-Regular.ttf?url'
+import libMonoBold from '../assets/fonts/liberation/LiberationMono-Bold.ttf?url'
+import libMonoItalic from '../assets/fonts/liberation/LiberationMono-Italic.ttf?url'
+import libMonoBoldItalic from '../assets/fonts/liberation/LiberationMono-BoldItalic.ttf?url'
+import carlitoRegular from '../assets/fonts/carlito/Carlito-Regular.ttf?url'
+import carlitoBold from '../assets/fonts/carlito/Carlito-Bold.ttf?url'
+import carlitoItalic from '../assets/fonts/carlito/Carlito-Italic.ttf?url'
+import carlitoBoldItalic from '../assets/fonts/carlito/Carlito-BoldItalic.ttf?url'
 import gelasioRegular from '@expo-google-fonts/gelasio/400Regular/Gelasio_400Regular.ttf?url'
 import gelasioBold from '@expo-google-fonts/gelasio/700Bold/Gelasio_700Bold.ttf?url'
 import gelasioItalic from '@expo-google-fonts/gelasio/400Regular_Italic/Gelasio_400Regular_Italic.ttf?url'
@@ -44,31 +44,51 @@ const BUNDLED_FILES: Record<'sans' | 'serif' | 'mono', Files> = {
 }
 
 /**
- * Free fonts with exactly the same character widths as a common Windows font (measured: 0.000 %
- * difference on Turkish text). They stand in where the real font is missing (always on Android), so
- * corrected text keeps the original line length. Licensed under the SIL OFL 1.1.
+ * Free fonts with exactly the same character widths as a common Windows font. They stand in where the
+ * real font is missing (always on Android), so corrected text keeps the original line length.
+ * Licensed under the SIL OFL 1.1 (texts in assets/fonts/<name>/LICENSE.txt).
+ *
+ * `subset`: whether saving may embed only the used letters. pdf-lib's subsetter corrupts some fonts
+ * (the Google Fonts builds of Arimo, Tinos, Cousine and Carlito: saved text kept only a few letters,
+ * PrimeTestLab report 11557). `npm run check:fonts` compares subset and full embedding for every
+ * bundled face; Carlito is embedded whole because its subset breaks.
  */
 type TwinId = 'arial' | 'times' | 'courier' | 'calibri' | 'georgia'
-const TWINS: Record<TwinId, { label: string; files: Files; ascent: number; descent: number }> = {
-  arial: { label: 'Arimo', files: [arimoRegular, arimoBold, arimoItalic, arimoBoldItalic], ascent: 0.905, descent: 0.212 },
-  times: { label: 'Tinos', files: [tinosRegular, tinosBold, tinosItalic, tinosBoldItalic], ascent: 0.891, descent: 0.216 },
+const TWINS: Record<TwinId, { label: string; files: Files; ascent: number; descent: number; subset: boolean }> = {
+  arial: {
+    label: 'Liberation Sans',
+    files: [libSansRegular, libSansBold, libSansItalic, libSansBoldItalic],
+    ascent: 0.905,
+    descent: 0.212,
+    subset: true
+  },
+  times: {
+    label: 'Liberation Serif',
+    files: [libSerifRegular, libSerifBold, libSerifItalic, libSerifBoldItalic],
+    ascent: 0.891,
+    descent: 0.216,
+    subset: true
+  },
   courier: {
-    label: 'Cousine',
-    files: [cousineRegular, cousineBold, cousineItalic, cousineBoldItalic],
+    label: 'Liberation Mono',
+    files: [libMonoRegular, libMonoBold, libMonoItalic, libMonoBoldItalic],
     ascent: 0.833,
-    descent: 0.3
+    descent: 0.3,
+    subset: true
   },
   calibri: {
     label: 'Carlito',
     files: [carlitoRegular, carlitoBold, carlitoItalic, carlitoBoldItalic],
     ascent: 0.952,
-    descent: 0.269
+    descent: 0.269,
+    subset: false
   },
   georgia: {
     label: 'Gelasio',
     files: [gelasioRegular, gelasioBold, gelasioItalic, gelasioBoldItalic],
     ascent: 0.928,
-    descent: 0.342
+    descent: 0.342,
+    subset: true
   }
 }
 
@@ -79,6 +99,11 @@ function twinOf(font: FontFamily): (typeof TWINS)[TwinId] | undefined {
 /** True when `font` is drawn with its stand-in, not the real system font. */
 function usesTwin(font: FontFamily): boolean {
   return !isBundled(font) && !installedSystemFonts.includes(font) && twinOf(font) !== undefined
+}
+
+/** False when saving must embed the whole face because subsetting it corrupts the letters. */
+export function canSubset(font: FontFamily): boolean {
+  return usesTwin(font) ? (twinOf(font)?.subset ?? true) : true
 }
 
 /** Ascent and descent (em fractions) of the face actually drawn, for placing the baseline. */
