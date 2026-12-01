@@ -6,9 +6,12 @@ import tr from './tr.json'
 
 const STORAGE_KEY = 'kobipdf.language'
 
+/** The language picked in the app; until then the phone's or computer's own language (Turkish or else English). */
 function initialLanguage(): AppLanguage {
   const saved = localStorage.getItem(STORAGE_KEY)
-  return saved === 'en' || saved === 'tr' ? saved : 'tr'
+  if (saved === 'en' || saved === 'tr') return saved
+  const system = navigator.languages?.[0] ?? navigator.language ?? ''
+  return system.toLowerCase().startsWith('tr') ? 'tr' : 'en'
 }
 
 void i18n.use(initReactI18next).init({

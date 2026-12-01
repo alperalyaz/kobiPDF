@@ -13,7 +13,8 @@ const LEGACY_KEY = 'kobipdf.lastSignature'
 const SAVED_KEY = 'kobipdf.savedSignatures'
 const MAX_SAVED = 12
 
-type SavedSignature = Pick<SignatureResult, 'src' | 'format' | 'width' | 'height'>
+/** `name`: optional label the user gives it, e.g. "Şirket kaşesi". */
+type SavedSignature = Pick<SignatureResult, 'src' | 'format' | 'width' | 'height'> & { name?: string }
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
   const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
@@ -102,10 +103,12 @@ function writeSaved(list: SavedSignature[]): SavedSignature[] {
   return kept
 }
 
-/** Newest first; placing a saved one again moves it to the front. */
+/** Newest first; placing a saved one again moves it to the front and keeps its name. */
 function remember(result: SignatureResult): void {
-  const entry: SavedSignature = { src: result.src, format: result.format, width: result.width, height: result.height }
-  writeSaved([entry, ...readSaved().filter((s) => s.src !== entry.src)])
+  const list = readSaved()
+  const name = list.find((s) => s.src === result.src)?.name
+  const entry: SavedSignature = { src: result.src, format: result.format, width: result.width, height: result.height, name }
+  writeSaved([entry, ...list.filter((s) => s.src !== entry.src)])
 }
 
 function bytesToDataUrl(bytes: Uint8Array, format: 'png' | 'jpg'): Promise<string> {
@@ -231,6 +234,10 @@ export function SignatureDialog(): JSX.Element {
     closeDialog(result)
   }
 
+  const renameSaved = (entry: SavedSignature, name: string): void => {
+    setSaved((list) => list.map((s) => (s.src === entry.src ? { ...s, name: name.slice(0, 30) || undefined } : s)))
+  }
+
   const removeSaved = (entry: SavedSignature): void => {
     setSaved(writeSaved(saved.filter((s) => s.src !== entry.src)))
   }
@@ -254,12 +261,13 @@ export function SignatureDialog(): JSX.Element {
         {saved.length > 0 && (
           <div className="flex flex-col gap-1">
             <span className="text-ink-muted">{t('dialogs.signature.saved')}</span>
-            <div className="flex flex-wrap gap-2">
+            {/* Top padding keeps the round remove buttons clear of the heading. */}
+            <div className={`flex flex-wrap gap-3 ${__ANDROID__ ? 'pt-3.5' : 'pt-2'}`}>
               {saved.map((entry) => (
-                <div key={entry.src.slice(-48)} className="group relative">
+                <div key={entry.src.slice(-48)} className="group relative flex w-24 flex-col gap-1">
                   <button
                     type="button"
-                    title={t('dialogs.signature.place')}
+                    title={entry.name || t('dialogs.signature.place')}
                     onClick={() => applySaved(entry)}
                     className="flex h-14 w-24 items-center justify-center rounded border border-chrome-border bg-white p-1 hover:border-brand"
                   >
@@ -275,6 +283,15 @@ export function SignatureDialog(): JSX.Element {
                   >
                     ×
                   </button>
+                  <input
+                    value={entry.name ?? ''}
+                    placeholder={t('dialogs.signature.namePlaceholder')}
+                    aria-label={t('dialogs.signature.namePlaceholder')}
+                    maxLength={30}
+                    onChange={(e) => renameSaved(entry, e.target.value)}
+                    onBlur={() => setSaved((list) => writeSaved(list))}
+                    className={`w-24 rounded border border-chrome-border bg-white px-1 py-0.5 text-center outline-none focus:border-brand ${__ANDROID__ ? 'text-[13px]' : 'text-[11px]'}`}
+                  />
                 </div>
               ))}
             </div>

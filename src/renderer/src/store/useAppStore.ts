@@ -59,7 +59,7 @@ export interface DocumentSession {
   edit: EditSession
 }
 
-export type Notice = { kind: 'error' | 'info'; key: string; params?: Record<string, string> }
+export type Notice = { kind: 'error' | 'info' | 'success'; key: string; params?: Record<string, string> }
 
 export const MIN_ZOOM = 0.1
 export const MAX_ZOOM = 4

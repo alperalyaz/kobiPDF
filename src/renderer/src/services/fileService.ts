@@ -174,7 +174,7 @@ async function writeAs(name: string, bytes: Uint8Array): Promise<boolean> {
   }
   store().updateDocument({ path: result.value.path, name: result.value.name })
   markSaved()
-  store().showNotice({ kind: 'info', key: 'messages.saved', params: { name: result.value.location ?? result.value.name } })
+  store().showNotice({ kind: 'success', key: 'messages.saved', params: { name: result.value.location ?? result.value.name } })
   return true
 }
 
@@ -209,7 +209,7 @@ export async function save(): Promise<boolean> {
       return false
     }
     markSaved()
-    store().showNotice({ kind: 'info', key: 'messages.saved', params: { name: result.value.location ?? result.value.name } })
+    store().showNotice({ kind: 'success', key: 'messages.saved', params: { name: result.value.location ?? result.value.name } })
     return true
   })
 }
