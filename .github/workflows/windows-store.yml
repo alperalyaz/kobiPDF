@@ -26,6 +26,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # npm ci does not always fetch Electron's own program; electron-builder packages it from
+      # node_modules/electron/dist (electronDist in electron-builder.yml).
+      - name: Download Electron
+        run: node node_modules/electron/install.js
+
       - name: Check that every bundled font saves correctly
         run: npm run check:fonts
 
