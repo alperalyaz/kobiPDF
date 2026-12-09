@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cleanPicture, readCleanPaper, writeCleanPaper } from '../../editing/paperRemoval'
 import { reportFailure } from '../../services/fileService'
 import { DialogButton, Modal } from './Modal'
 import { closeDialog, type SignatureResult } from './dialogStore'
@@ -76,6 +77,27 @@ function toResult(canvas: HTMLCanvasElement): SignatureResult {
   }
 }
 
+interface RawUpload {
+  img: HTMLImageElement
+  src: string
+  bytes: Uint8Array
+  format: 'png' | 'jpg'
+}
+
+/** The picture to place: with clean on, its paper removed (see paperRemoval.ts); otherwise the file as is. */
+function uploadResult(raw: RawUpload, clean: boolean): SignatureResult {
+  const cleaned = clean ? cleanPicture(raw.img) : null
+  return (
+    cleaned ?? {
+      src: raw.src,
+      bytes: raw.bytes,
+      format: raw.format,
+      width: raw.img.naturalWidth,
+      height: raw.img.naturalHeight
+    }
+  )
+}
+
 function readSaved(): SavedSignature[] {
   try {
     const raw = localStorage.getItem(SAVED_KEY)
@@ -127,6 +149,9 @@ export function SignatureDialog(): JSX.Element {
   const lastPoint = useRef<{ x: number; y: number } | null>(null)
   /** Original file, used when the canvas was not drawn on after the upload. */
   const uploaded = useRef<SignatureResult | null>(null)
+  const rawUpload = useRef<RawUpload | null>(null)
+  const [cleanPaper, setCleanPaper] = useState(readCleanPaper)
+  const [hasUpload, setHasUpload] = useState(false)
   const drawnOver = useRef(false)
   const [color, setColor] = useState(COLORS[0])
   const [width, setWidth] = useState(2.5)
@@ -173,8 +198,37 @@ export function SignatureDialog(): JSX.Element {
     const ctx = canvasRef.current?.getContext('2d')
     ctx?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
     uploaded.current = null
+    rawUpload.current = null
     drawnOver.current = false
+    setHasUpload(false)
     setEmpty(true)
+  }
+
+  /** Puts the uploaded picture on the canvas, cleaned or not. */
+  const showUpload = (raw: RawUpload, clean: boolean): void => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const result = uploadResult(raw, clean)
+    void loadImage(result.src).then((preview) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.setTransform(PIXEL_RATIO, 0, 0, PIXEL_RATIO, 0, 0)
+      const scale = Math.min(CANVAS_WIDTH / preview.naturalWidth, CANVAS_HEIGHT / preview.naturalHeight)
+      const w = preview.naturalWidth * scale
+      const h = preview.naturalHeight * scale
+      ctx.drawImage(preview, (CANVAS_WIDTH - w) / 2, (CANVAS_HEIGHT - h) / 2, w, h)
+    })
+    uploaded.current = result
+    drawnOver.current = false
+    setHasUpload(true)
+    setEmpty(false)
+  }
+
+  const toggleClean = (clean: boolean): void => {
+    setCleanPaper(clean)
+    writeCleanPaper(clean)
+    if (rawUpload.current && !drawnOver.current) showUpload(rawUpload.current, clean)
   }
 
   const upload = async (): Promise<void> => {
@@ -183,32 +237,17 @@ export function SignatureDialog(): JSX.Element {
       reportFailure(result)
       return
     }
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
     try {
       const { data, format } = result.value
       const src = await bytesToDataUrl(data, format)
       const img = await loadImage(src)
-      ctx.setTransform(1, 0, 0, 1, 0, 0)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.setTransform(PIXEL_RATIO, 0, 0, PIXEL_RATIO, 0, 0)
-      const scale = Math.min(CANVAS_WIDTH / img.naturalWidth, CANVAS_HEIGHT / img.naturalHeight)
-      const w = img.naturalWidth * scale
-      const h = img.naturalHeight * scale
-      ctx.drawImage(img, (CANVAS_WIDTH - w) / 2, (CANVAS_HEIGHT - h) / 2, w, h)
-      uploaded.current = {
-        src,
-        bytes: data,
-        format,
-        width: img.naturalWidth,
-        height: img.naturalHeight
-      }
-      drawnOver.current = false
-      setEmpty(false)
+      rawUpload.current = { img, src, bytes: data, format }
+      showUpload(rawUpload.current, cleanPaper)
     } catch (err) {
       console.error(err)
       uploaded.current = null
+      rawUpload.current = null
+      setHasUpload(false)
       setEmpty(true)
     }
   }
@@ -356,6 +395,20 @@ export function SignatureDialog(): JSX.Element {
           }}
         />
         </div>
+        {hasUpload && (
+          <label className="flex items-center gap-2 text-ink">
+            <input
+              type="checkbox"
+              checked={cleanPaper}
+              onChange={(e) => toggleClean(e.target.checked)}
+              className={`accent-brand ${__ANDROID__ ? 'size-5' : ''}`}
+            />
+            <span>
+              {t('dialogs.signature.cleanPaper')}
+              <span className="block text-ink-muted">{t('dialogs.signature.cleanPaperDetail')}</span>
+            </span>
+          </label>
+        )}
         <span className="text-ink-muted">{t(__ANDROID__ ? 'dialogs.signature.hintTouch' : 'dialogs.signature.hint')}</span>
       </div>
     </Modal>

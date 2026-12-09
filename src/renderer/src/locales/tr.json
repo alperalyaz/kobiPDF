@@ -352,7 +352,9 @@
       "hintTouch": "Parmağınızla çizin ya da kaşe ve imza resmi yükleyin. Şeffaf PNG belgede de şeffaf kalır. Yerleştirdikleriniz bir dahaki sefere yukarıdaki listede durur.",
       "saved": "Kayıtlı imza ve kaşeler (tıklayınca yerleşir)",
       "remove": "Listeden sil",
-      "namePlaceholder": "Ad ver"
+      "namePlaceholder": "Ad ver",
+      "cleanPaper": "Zemini temizle",
+      "cleanPaperDetail": "Kağıdın rengini ve gölgeleri kaldırır; yalnızca mürekkep sayfaya geçer."
     }
   },
   "sidebar": {

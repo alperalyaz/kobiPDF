@@ -1,4 +1,5 @@
 import { openDialog } from '../components/dialogs/dialogStore'
+import { cleanPicture, readCleanPaper } from './paperRemoval'
 import { reportFailure } from '../services/fileService'
 import { useAppStore } from '../store/useAppStore'
 import { useEditStore } from '../store/useEditStore'
@@ -22,10 +23,15 @@ function toDataUrl(bytes: Uint8Array, format: 'png' | 'jpg'): Promise<string> {
   })
 }
 
-async function naturalSize(src: string): Promise<{ width: number; height: number }> {
+async function loadPicture(src: string): Promise<HTMLImageElement> {
   const img = new Image()
   img.src = src
   await img.decode()
+  return img
+}
+
+async function naturalSize(src: string): Promise<{ width: number; height: number }> {
+  const img = await loadPicture(src)
   return { width: img.naturalWidth, height: img.naturalHeight }
 }
 
@@ -105,10 +111,12 @@ export async function insertImage(signature = false): Promise<void> {
   try {
     const { data, format } = result.value
     const src = await toDataUrl(data, format)
-    const px = await naturalSize(src)
+    // A photographed signature or stamp loses its paper, so only the ink lands on the page (paperRemoval.ts).
+    const cleaned = signature && readCleanPaper() ? cleanPicture(await loadPicture(src)) : null
+    const picture = cleaned ?? { bytes: data, src, format, ...(await naturalSize(src)) }
     placeImage(
-      { bytes: data, src, format, signature },
-      { width: px.width * PX_TO_PT, height: px.height * PX_TO_PT },
+      { bytes: picture.bytes, src: picture.src, format: picture.format, signature },
+      { width: picture.width * PX_TO_PT, height: picture.height * PX_TO_PT },
       signature ? 180 : 400
     )
   } catch (err) {
