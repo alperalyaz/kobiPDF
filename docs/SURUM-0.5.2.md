@@ -32,6 +32,11 @@ Partner Center: kobiPDF > yeni gönderim > Paketler: 0.5.2 `.appx` (0.5.1 otomat
 Play Console: Kapalı test (Alpha) > Yeni sürüm > AAB > sürüm adı "50200 (0.5.2)" > notlar > Kaydet > Yayınlama
 özeti > İncelemeye gönder. Üretim erişimi alındıysa aynı sürüm üretime de çıkarılabilir.
 
+## Yapıldı (2026-12-09)
+- Microsoft Store: Submission 4 sertifikaya gönderildi. Paket 0.5.2.0 (X64) doğrulandı, 0.5.1 paketi kaldırıldı;
+  tr ve en "Bu sürümdeki yenilikler" aşağıdaki metinlerle güncellendi.
+- Google Play: bekletiliyor (kullanıcı kararı: Android tarafında yapılacak başka işler var). AAB hazır ama yüklenmedi.
+
 ### Microsoft Store metni (bilgisayar)
 
 tr-TR:
