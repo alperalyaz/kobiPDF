@@ -2,9 +2,11 @@ import { useEffect, useRef, type CSSProperties, type PointerEvent as ReactPointe
 import { useTranslation } from 'react-i18next'
 import { commitDraft } from '../../editing/draft'
 import { clientDeltaToPage } from '../../editing/geometry'
+import { measureText } from '../../editing/fonts'
 import { textLikeHeight } from '../../editing/layout'
 import { trackPointer } from '../../editing/pointer'
 import { COMMENT_PADDING } from '../../editing/types'
+import { useAppStore } from '../../store/useAppStore'
 import { useEditStore, type TextDraft } from '../../store/useEditStore'
 import { boxStyle, textCss } from './ObjectViews'
 
@@ -24,6 +26,16 @@ export function DraftEditor({
   const ref = useRef<HTMLTextAreaElement>(null)
   const padding = draft.kind === 'comment' ? COMMENT_PADDING : 0
   const height = textLikeHeight(draft.kind, draft.text, draft.style, draft.width)
+
+  // Text taken from the page fits its box exactly, so typing a longer word would wrap it onto a new line.
+  // Instead the box grows to the right with the text (never past the page edge), as in a word processor.
+  useEffect(() => {
+    if (draft.originalText === undefined || draft.rotation !== 0) return
+    const longest = Math.max(...draft.text.split('\n').map((line) => measureText(line, draft.style)))
+    const pageWidth = useAppStore.getState().document?.pageSizes[draft.pageIndex]?.width ?? Infinity
+    const wanted = Math.min(longest + draft.style.size * 0.5, Math.max(draft.width, pageWidth - draft.x))
+    if (wanted > draft.width + 0.5) useEditStore.getState().updateDraft({ width: wanted })
+  }, [draft.text, draft.style, draft.width, draft.x, draft.pageIndex, draft.rotation, draft.originalText])
 
   useEffect(() => {
     const el = ref.current
