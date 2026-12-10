@@ -51,7 +51,7 @@ module.exports = async function appxThumbnails(manifestPath) {
   xml = replaceOnce(
     xml,
     /(<uap:FileTypeAssociation Name="pdf">[\s\S]*?)(\s*<\/uap:FileTypeAssociation>)/,
-    (_, body, end) => `${body}\n              <desktop2:ThumbnailHandler Clsid="{${CLSID}}" />${end}`,
+    (_, body, end) => `${body}\n              <desktop2:ThumbnailHandler Clsid="${CLSID}" />${end}`,
     'pdf file association'
   )
 
