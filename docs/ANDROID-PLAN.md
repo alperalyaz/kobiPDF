@@ -223,3 +223,7 @@ değişiklikler de birikince tek sürüm olarak yüklenecek (ANDROID_BUILD=1 →
 ## Çalışma düzeni
 Telefonda deneme gereken her adım (0, 2, 3, 5) yerel oturumda, USB bağlı telefonla yapılır.
 Her adım kendi `bekleyen/<konu>` dalında. Masaüstüne dokunan değişiklik (Adım 1, 2, 4) yayından önce Windows'ta elle denenir.
+
+**Durum (2026-12-10):** Üretim erişimi başvurusu Play Console > Dashboard'dan gönderildi (20:51). Cevaplar PrimeTestLab
+raporu 11557 (12 testçi, 25 Kasım - 9 Aralık) ve 0.5.1 düzeltmelerine dayanıyor; beklenen kurulum 0-10K. Google
+incelemesi genelde 7 gün içinde; sonuç hesap sahibine e-postayla gelir.
