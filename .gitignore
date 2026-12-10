@@ -12,3 +12,6 @@ electron.exe
 *.jks
 *.keystore
 keystore.properties
+
+# Built by native/thumbnails/build.cmd (MSVC); never committed
+build/thumbnails

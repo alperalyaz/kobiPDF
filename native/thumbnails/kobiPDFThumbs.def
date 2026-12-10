@@ -1,0 +1,4 @@
+LIBRARY kobiPDFThumbs
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

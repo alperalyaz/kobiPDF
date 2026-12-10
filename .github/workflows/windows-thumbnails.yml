@@ -1,0 +1,32 @@
+# Builds only the Explorer PDF thumbnail provider (native/thumbnails) with MSVC, for quick local
+# testing: the DLL and its orange-square test version are kept as a workflow artifact. The Store
+# package workflow builds the same DLL itself.
+name: Windows thumbnail handler
+
+on:
+  push:
+    paths: ['native/thumbnails/**', '.github/workflows/windows-thumbnails.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build the thumbnail handler
+        shell: cmd
+        run: native\thumbnails\build.cmd
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kobiPDF-thumbnails
+          path: build/thumbnails/
+          if-no-files-found: error

@@ -16,6 +16,12 @@ files:
 extraResources:
   - from: build/icon.png
     to: icon.png
+  # Explorer PDF thumbnail provider (native/thumbnails). Only the Store package registers it; see
+  # scripts/appx-thumbnails.cjs.
+  - from: build/thumbnails
+    to: thumbnails
+    filter:
+      - kobiPDFThumbs.dll
 
 fileAssociations:
   - ext: pdf
@@ -58,6 +64,11 @@ appx:
     - tr-TR
     - en-US
   artifactName: ${productName}-${version}-Store.${ext}
+  # The thumbnail handler (desktop2 + packaged COM) needs Windows 10 1809 or later.
+  minVersion: 10.0.17763.0
+
+# Adds the PDF thumbnail handler to the Store package manifest.
+appxManifestCreated: scripts/appx-thumbnails.cjs
 
 mac:
   # electron-builder generates icon.icns from the 1024px PNG.

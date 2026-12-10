@@ -34,6 +34,15 @@ jobs:
       - name: Check that every bundled font saves correctly
         run: npm run check:fonts
 
+      # Explorer PDF thumbnail provider; scripts/appx-thumbnails.cjs stops the build if it is missing.
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build the thumbnail handler
+        shell: cmd
+        run: native\thumbnails\build.cmd
+
       - name: Build the Store package and the installer
         run: npm run dist:win -- --publish never
 
