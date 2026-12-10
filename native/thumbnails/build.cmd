@@ -10,7 +10,7 @@ set OBJ=%TEMP%\kobipdf-thumbs-obj
 if not exist "%OUT%\stub" mkdir "%OUT%\stub"
 if not exist "%OBJ%" mkdir "%OBJ%"
 
-set CFLAGS=/nologo /std:c++17 /permissive- /EHsc /O2 /MT /W3 /bigobj /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX
+set CFLAGS=/nologo /std:c++20 /permissive- /EHsc /O2 /MT /W3 /bigobj /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX
 set LIBS=windowsapp.lib windowscodecs.lib shlwapi.lib ole32.lib gdi32.lib
 
 cl %CFLAGS% /LD "%SRC%kobiPDFThumbs.cpp" /Fo"%OBJ%\real.obj" /Fe"%OUT%\kobiPDFThumbs.dll" /link /DEF:"%SRC%kobiPDFThumbs.def" %LIBS% || exit /b 1
