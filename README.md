@@ -6,6 +6,12 @@ Hidroteknik'ten emek dünyasına armağan: ücretsiz, çevrimdışı çalışan 
 
 Web: [www.hidroteknik.si](https://www.hidroteknik.si)
 
+## İndirme
+
+- Windows: [Microsoft Store](https://apps.microsoft.com/detail/9NJVFT7MHLGP) (önerilen, güncel sürüm).
+  GitHub [Releases](https://github.com/alperalyaz/kobiPDF/releases) sayfasındaki kurulum dosyası eski sürümdür (0.5.0).
+- Android: yakında Google Play'de.
+
 ## Bu sürümde
 
 - Açık bir PDF dururken başka bir dosya yeni sekmede açılır; her sekmede dosya adı ve kapatma işareti vardır.
@@ -54,7 +60,7 @@ npm run android:run      # USB ile bağlı telefonda derle ve aç
 npm run android:bundle   # Google Play için .aab
 ```
 
-Google Play'de kapalı test aşamasındadır. Ayrıntılar ve durum: [`docs/ANDROID-PLAN.md`](docs/ANDROID-PLAN.md).
+Google Play'de herkese açık yayın bekleniyor. Teknik ayrıntılar: [`docs/ANDROID-PLAN.md`](docs/ANDROID-PLAN.md).
 
 ## Lisans
 
