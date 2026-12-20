@@ -10,7 +10,7 @@ Web: [www.hidroteknik.si](https://www.hidroteknik.si)
 
 - Windows: [Microsoft Store](https://apps.microsoft.com/detail/9NJVFT7MHLGP) (önerilen, güncel sürüm).
   GitHub [Releases](https://github.com/alperalyaz/kobiPDF/releases) sayfasındaki kurulum dosyası eski sürümdür (0.5.0).
-- Android: yakında Google Play'de.
+- Android: [Google Play](https://play.google.com/store/apps/details?id=com.hidroteknik.kobipdf).
 
 ## Bu sürümde
 
@@ -60,7 +60,7 @@ npm run android:run      # USB ile bağlı telefonda derle ve aç
 npm run android:bundle   # Google Play için .aab
 ```
 
-Google Play'de herkese açık yayın bekleniyor. Teknik ayrıntılar: [`docs/ANDROID-PLAN.md`](docs/ANDROID-PLAN.md).
+Android sürümü [Google Play](https://play.google.com/store/apps/details?id=com.hidroteknik.kobipdf)'de yayındadır. Teknik ayrıntılar: [`docs/ANDROID-PLAN.md`](docs/ANDROID-PLAN.md).
 
 ## Lisans
 
