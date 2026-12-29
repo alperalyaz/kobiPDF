@@ -467,8 +467,8 @@
     "replacing": "Değiştiriliyor...",
     "replaced": "{{count}} yerde değiştirildi. Geri Al ile dönebilirsiniz.",
     "replacedSqueezed": "{{count}} yerde değiştirildi. {{squeezed}} satır sığması için biraz küçültüldü.",
-    "replacedSkipped": "{{count}} yerde değiştirildi, {{skipped}} yer atlandı (yeni kelime sığmıyor ya da yazı iki satıra bölünmüş, eğik veya bir nota ait).",
-    "cannotReplace": "Bu yer değiştirilemedi: yeni kelime sığmıyor ya da yazı iki satıra bölünmüş, eğik veya dosyadaki bir nota ait."
+    "replacedSkipped": "{{count}} yerde değiştirildi, {{skipped}} yer atlandı (yeni kelime sığmıyor, satırda yeniden yazılamayan simge var ya da yazı iki satıra bölünmüş, eğik veya bir nota ait).",
+    "cannotReplace": "Bu yer değiştirilemedi: yeni kelime sığmıyor, satırda yeniden yazılamayan simge var ya da yazı iki satıra bölünmüş, eğik veya bir nota ait."
   },
   "recent": {
     "title": "Son dosyalar",

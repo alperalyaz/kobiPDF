@@ -1,3 +1,4 @@
+import fontkit from '@pdf-lib/fontkit'
 import { useEffect, useState } from 'react'
 import sansRegular from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url'
 import sansBold from 'dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url'
@@ -338,6 +339,28 @@ export function getFontBytes(style: Pick<TextStyle, 'font' | 'bold' | 'italic'>)
   return bytes
 }
 
+type Face = { hasGlyphForCodePoint: (codePoint: number) => boolean }
+const faces = new Map<string, Promise<Face>>()
+
+function faceOf(style: Pick<TextStyle, 'font' | 'bold' | 'italic'>): Promise<Face> {
+  const key = cacheKey(style.font, style)
+  let face = faces.get(key)
+  if (!face) {
+    face = getFontBytes(style).then((bytes) => fontkit.create(new Uint8Array(bytes)) as unknown as Face)
+    faces.set(key, face)
+  }
+  return face
+}
+
+/** True when saving can write every character: with the face of `style`, or with its bundled fallback. */
+export async function canWrite(text: string, style: TextStyle): Promise<boolean> {
+  const points = [...text].filter((ch) => !/\s/.test(ch)).map((ch) => ch.codePointAt(0) ?? 0)
+  const covers = (face: Face): boolean => points.every((point) => face.hasGlyphForCodePoint(point))
+  if (covers(await faceOf(style))) return true
+  const fallback = fallbackFamily(style.font)
+  return fallback !== null && covers(await faceOf({ ...style, font: fallback }))
+}
+
 let measureCtx: CanvasRenderingContext2D | null = null
 
 export function measureText(text: string, style: TextStyle): number {
@@ -367,9 +390,10 @@ export function layoutLines(text: string, style: TextStyle, width: number): stri
       const fits = (length: number): boolean => measure(line.slice(0, length), style) <= width
       while (line.trim().length > 1) {
         // Look from the front, so a very long word is never measured as a whole again and again.
+        const end = line.trimEnd().length
         let high = 64
-        while (high < line.length && fits(high)) high *= 2
-        if (high >= line.length && measure(line.trimEnd(), style) <= width) break
+        while (high < end && fits(high)) high *= 2
+        if (high >= end && fits(end)) break
         let cut = high > 64 ? high / 2 : 1
         high = Math.min(high, line.length)
         while (high - cut > 1) {

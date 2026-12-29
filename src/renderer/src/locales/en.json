@@ -467,8 +467,8 @@
     "replacing": "Replacing...",
     "replaced": "Replaced in {{count}} places. Use Undo to go back.",
     "replacedSqueezed": "Replaced in {{count}} places. {{squeezed}} lines were made slightly smaller to fit.",
-    "replacedSkipped": "Replaced in {{count}} places, skipped {{skipped}} (no room for the new word, or the text is split over two lines, slanted, or part of a note).",
-    "cannotReplace": "This one could not be replaced: there is no room for the new word, or the text is split over two lines, slanted, or part of a note in the file."
+    "replacedSkipped": "Replaced in {{count}} places, skipped {{skipped}} (no room for the new word, a symbol in the line cannot be rewritten, or the text is split over two lines, slanted, or part of a note).",
+    "cannotReplace": "This one could not be replaced: there is no room for the new word, a symbol in the line cannot be rewritten, or the text is split over two lines, slanted, or part of a note."
   },
   "recent": {
     "title": "Recent files",

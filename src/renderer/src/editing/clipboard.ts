@@ -33,7 +33,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 function cloneAt(object: EditObject, pageIndex: number, shift: { x: number; y: number }): EditObject {
   const size = app().document?.pageSizes[pageIndex]
   let copy: EditObject = { ...translateObject(object, shift), id: newId(), pageIndex }
-  if (copy.kind === 'text') copy = { ...copy, cover: undefined }
+  if (copy.kind === 'text') copy = { ...copy, cover: undefined, line: undefined }
   if (!size) return copy
   // Keep at least a corner of it on the page.
   const box = objectBox(copy)

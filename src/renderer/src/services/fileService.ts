@@ -1,7 +1,7 @@
 import { PDFDocument } from 'pdf-lib'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { OpenedFile, Result } from '../../../shared/ipc'
-import { openDialog } from '../components/dialogs/dialogStore'
+import { isDialogOpen, openDialog } from '../components/dialogs/dialogStore'
 import { commitDraft } from '../editing/draft'
 import { exportEdits } from '../editing/exportEdits'
 import { isDirty, markSaved } from '../editing/history'
@@ -61,6 +61,8 @@ async function loadNow(result: Result<OpenedFile>): Promise<void> {
     reportFailure(result)
     return
   }
+  // A file opened from Explorer waits for an open question or a running save, and never covers it.
+  while (isDialogOpen() || isBusy()) await new Promise((resolve) => window.setTimeout(resolve, 200))
   const { setLoading, showNotice } = store()
   setLoading(true)
   try {
@@ -263,11 +265,14 @@ export async function save(): Promise<boolean> {
   return runBusy(SAVING, async () => {
     const bytes = await prepareBytes()
     if (!bytes || !sameDocument()) return false
+    const { activeDocumentId } = store()
     const result = await window.api.saveFile(path, bytes)
     if (!result.ok) {
       reportFailure(result)
       return false
     }
+    // Another tab may have come to the front while the file was being written.
+    if (store().activeDocumentId !== activeDocumentId) return false
     markSaved()
     store().showNotice({ kind: 'success', key: 'messages.saved', params: { name: result.value.location ?? result.value.name } })
     return true

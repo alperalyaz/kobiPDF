@@ -114,7 +114,8 @@ export async function insertImage(signature = false, at?: PagePoint): Promise<vo
   const result = await window.api.openImage()
   if (!result.ok) return reportFailure(result)
   try {
-    const { data, format } = result.value
+    const { format } = result.value
+    const data = format === 'jpg' ? await uprightJpeg(result.value.data) : result.value.data
     const src = await toDataUrl(data, format)
     // A photographed signature or stamp loses its paper, so only the ink lands on the page (paperRemoval.ts).
     const cleaned = signature && readCleanPaper() ? cleanPicture(await loadPicture(src)) : null
@@ -141,15 +142,52 @@ export function pageAt(at: { clientX: number; clientY: number }): PagePoint | nu
 }
 
 /** Other picture types (WebP, BMP, ...) are redrawn as PNG, which a PDF can hold. */
-async function toPng(src: string): Promise<Uint8Array> {
+function toPng(src: string): Promise<Uint8Array> {
+  return redraw(src, 'image/png')
+}
+
+async function redraw(src: string, type: string, quality?: number): Promise<Uint8Array> {
   const img = await loadPicture(src)
   const canvas = document.createElement('canvas')
   canvas.width = img.naturalWidth
   canvas.height = img.naturalHeight
   canvas.getContext('2d')?.drawImage(img, 0, 0)
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
   if (!blob) throw new Error('The picture could not be converted')
   return new Uint8Array(await blob.arrayBuffer())
+}
+
+/** EXIF orientation of a JPEG; 1 is upright. */
+function jpegOrientation(data: Uint8Array): number {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  try {
+    for (let at = 2; view.getUint8(at) === 0xff && view.getUint8(at + 1) !== 0xda; at += 2 + view.getUint16(at + 2)) {
+      if (view.getUint8(at + 1) !== 0xe1 || view.getUint32(at + 4) !== 0x45786966) continue
+      const tiff = at + 10
+      const little = view.getUint16(tiff) === 0x4949
+      const directory = tiff + view.getUint32(tiff + 4, little)
+      for (let i = 0; i < view.getUint16(directory, little); i++) {
+        const entry = directory + 2 + i * 12
+        if (view.getUint16(entry, little) === 0x0112) return view.getUint16(entry + 8, little)
+      }
+      return 1
+    }
+  } catch {
+    // Damaged header: take the picture as it is.
+  }
+  return 1
+}
+
+/** Phone photos are often stored lying down with a note to turn them, which a PDF does not know: turn them for real. */
+async function uprightJpeg(data: Uint8Array): Promise<Uint8Array> {
+  const orientation = jpegOrientation(data)
+  if (orientation < 2 || orientation > 8) return data
+  const url = URL.createObjectURL(new Blob([data as BlobPart], { type: 'image/jpeg' }))
+  try {
+    return await redraw(url, 'image/jpeg', 0.93)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 /** Puts a dropped or pasted picture on the page, at the given place or in the middle of the view. */
@@ -163,7 +201,7 @@ export async function insertImageFile(file: Blob, at?: { clientX: number; client
     const data = new Uint8Array(await file.arrayBuffer())
     const starts = (...head: number[]): boolean => head.every((byte, i) => data[i] === byte)
     const known = starts(0x89, 0x50, 0x4e, 0x47) ? 'png' : starts(0xff, 0xd8, 0xff) ? 'jpg' : null
-    const bytes = known ? data : await toPng(url)
+    const bytes = known === 'png' ? data : known ? await uprightJpeg(data) : await toPng(url)
     const format = known ?? 'png'
     const src = await toDataUrl(bytes, format)
     const size = await naturalSize(src)

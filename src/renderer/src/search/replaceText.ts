@@ -1,4 +1,4 @@
-import { faceMetrics, lineHeight, measureText, usableFont, whenFontReady } from '../editing/fonts'
+import { canWrite, faceMetrics, lineHeight, measureText, usableFont, whenFontReady } from '../editing/fonts'
 import { rgbToHex, rotateVector } from '../editing/geometry'
 import { fontFromPdfName } from '../editing/pageTools'
 import { isCovered, newId, type Cover, type LinePart, type Rect, type TextObject, type TextStyle } from '../editing/types'
@@ -225,6 +225,10 @@ function eraseAreas(glyphs: Glyph[], first: number, angle: number, position: (x:
   return areas
 }
 
+const SYMBOL_FONT = /symbol|dingbat|wingding|webding/i
+/** Control and private-use characters, halves of longer ones, and the "unknown" sign. */
+const UNREADABLE = /[\p{Cc}\p{Co}\p{Cs}\ufffd]/u
+
 interface Piece {
   text: string
   glyph: Glyph
@@ -318,6 +322,11 @@ async function replaceInLine(
   keep(at, glyphs.length)
 
   const styles = pieces.map((piece) => styleOf(piece.glyph))
+
+  // The old letters are deleted from the file, so everything must be writable again: symbol fonts and
+  // characters without a letter in our fonts stay as they are.
+  if (tail.some((g) => g.char.trim() !== '' && (SYMBOL_FONT.test(g.fontName) || UNREADABLE.test(g.char)))) return null
+  for (const [i, piece] of pieces.entries()) if (!(await canWrite(piece.text, styles[i]))) return null
 
   const origin = glyphs[first]
   const from = position(origin.x, origin.y)

@@ -32,39 +32,41 @@ const TEXT_REMOVE = 0
 type Mupdf = typeof import('mupdf')
 type PDFObject = import('mupdf').PDFObject
 
-const isLink = (annotation: PDFObject): boolean => annotation.get('Subtype').toString() === '/Link'
+const isRedaction = (annotation: PDFObject): boolean => annotation.get('Subtype').toString() === '/Redact'
+const isAside = (annotation: PDFObject): boolean =>
+  annotation.get('Subtype').toString() === '/Link' || isRedaction(annotation)
 
-function takeLinks(doc: import('mupdf').PDFDocument, page: PDFObject): PDFObject[] {
+function takeAside(doc: import('mupdf').PDFDocument, page: PDFObject): PDFObject[] {
   const annotations = page.get('Annots')
   if (!annotations.isArray()) return []
   const all = Array.from({ length: annotations.length }, (_, i) => annotations.get(i))
-  const links = all.filter(isLink)
-  if (links.length === 0) return []
+  const aside = all.filter(isAside)
+  if (aside.length === 0) return []
   const rest = doc.newArray()
-  for (const annotation of all) if (!isLink(annotation)) rest.push(annotation)
+  for (const annotation of all) if (!isAside(annotation)) rest.push(annotation)
   page.put('Annots', rest)
-  return links
+  return aside
 }
 
-/** Links go back, except those on text that was deleted for good. */
-function putLinksBack(
+/** They go back, except links on text that was deleted for good. */
+function putBack(
   doc: import('mupdf').PDFDocument,
   page: PDFObject,
-  links: PDFObject[],
+  aside: PDFObject[],
   emptied: [number, number, number, number][]
 ): void {
-  if (links.length === 0) return
+  if (aside.length === 0) return
   let annotations = page.get('Annots')
   if (!annotations.isArray()) {
     annotations = doc.newArray()
     page.put('Annots', annotations)
   }
-  for (const link of links) {
+  for (const link of aside) {
     const rect = link.get('Rect')
     const at = (i: number): number => (rect.isArray() ? rect.get(i).asNumber() : NaN)
     const x = (at(0) + at(2)) / 2
     const y = (at(1) + at(3)) / 2
-    if (!emptied.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])) annotations.push(link)
+    if (isRedaction(link) || !emptied.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])) annotations.push(link)
   }
 }
 
@@ -72,6 +74,8 @@ function putLinksBack(
 function unseenText(mupdf: Mupdf, page: import('mupdf').PDFPage): [number, number][] {
   const unseen: [number, number][] = []
   let below: [number, number][] = []
+  const [px0, py0, px1, py1] = page.getBounds()
+  const pageArea = (px1 - px0) * (py1 - py0)
   const collect = (into: [number, number][], text: import('mupdf').Text, ctm: import('mupdf').Matrix): void => {
     text.walk({
       showGlyph(_font, trm) {
@@ -83,9 +87,11 @@ function unseenText(mupdf: Mupdf, page: import('mupdf').PDFPage): [number, numbe
   const device = new mupdf.Device({
     ignoreText: (text, ctm) => collect(unseen, text, ctm),
     fillText: (text, ctm) => collect(below, text, ctm),
-    fillImage(_image, ctm, alpha) {
+    fillImage(image, ctm, alpha) {
       if (alpha < 1) return
       const [x0, y0, x1, y1] = mupdf.Rect.transform([0, 0, 1, 1], ctm)
+      // A see-through picture is a stamp or signature over readable text, unless it fills the page.
+      if (image.getMask() && (x1 - x0) * (y1 - y0) < pageArea * 0.6) return
       const hidden = ([x, y]: [number, number]): boolean => x >= x0 && x <= x1 && y >= y0 && y <= y1
       unseen.push(...below.filter(hidden))
       below = below.filter((p) => !hidden(p))
@@ -124,13 +130,19 @@ export async function eraseText(
     for (const [pageIndex, pageErases] of byPage) {
       const info = pageSizes[pageIndex]
       if (!info) continue
-      // Applying redactions also deletes every link they touch, so links are put aside meanwhile.
+      // Applying redactions also deletes every link they touch, and carries out redactions somebody else
+      // only marked. Both are put aside meanwhile.
       const pageObject = doc.findPage(pageIndex)
-      const links = takeLinks(doc, pageObject)
+      const aside = takeAside(doc, pageObject)
       const page = doc.loadPage(pageIndex)
       const toPage = page.getTransform()
-      const unseen = unseenText(mupdf, page)
       const [vx0, , , vy1] = info.viewBox
+      // Back to the unrotated page frame, where the erase rects are.
+      const back = mupdf.Matrix.invert(toPage)
+      const unseen = unseenText(mupdf, page).map(([x, y]) => ({
+        x: x * back[0] + y * back[2] + back[4] - vx0,
+        y: vy1 - (x * back[1] + y * back[3] + back[5])
+      }))
       const emptied: [number, number, number, number][] = []
       for (const erase of pageErases) {
         const { rect: r, vertical, exact, uniform, rewritten } = erase
@@ -149,15 +161,14 @@ export async function eraseText(
           vy1 - (r.y + insetY)
         ]
         const annot = page.createAnnotation('Redact')
-        const area = mupdf.Rect.transform(user, toPage)
-        annot.setRect(area)
-        if (unseen.some(([x, y]) => x >= area[0] - 1 && x <= area[2] + 1 && y >= area[1] - 1 && y <= area[3] + r.height * 0.5)) {
+        annot.setRect(mupdf.Rect.transform(user, toPage))
+        if (unseen.some((p) => p.x >= r.x - 1 && p.x <= r.x + r.width + 1 && p.y >= r.y - 1 && p.y <= r.y + r.height + 1)) {
           scanned.add(erase)
         }
         if (!rewritten) emptied.push(user)
       }
       page.applyRedactions(false, IMAGE_NONE, LINE_ART_NONE, TEXT_REMOVE)
-      putLinksBack(doc, pageObject, links, emptied)
+      putBack(doc, pageObject, aside, emptied)
     }
     return { bytes: doc.saveToBuffer('compress').asUint8Array().slice(), scanned }
   } catch (err) {

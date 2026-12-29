@@ -55,10 +55,10 @@ function mentionsEncryption(bytes: Uint8Array): boolean {
 
 /** Asks for a password with nothing else on screen: no loading overlay above it, no other dialog lost. */
 async function askPassword(name: string, kind: 'open' | 'owner', wrong: boolean): Promise<string | null> {
-  while (isDialogOpen()) await new Promise((resolve) => window.setTimeout(resolve, 200))
   const { loading, setLoading } = useAppStore.getState()
   if (loading) setLoading(false)
   try {
+    while (isDialogOpen()) await new Promise((resolve) => window.setTimeout(resolve, 200))
     return await openDialog({ type: 'password', name, kind, wrong })
   } finally {
     if (loading) setLoading(true)
