@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { loadPdf } from '../services/pdfService'
 import { useAppStore, type AppState, type DocumentSession } from '../store/useAppStore'
 import { useEditStore, type EditState, type Snapshot } from '../store/useEditStore'
-import type { EditObject } from './types'
+import { isErasure, type EditObject } from './types'
 
 const app = useAppStore.getState
 const edit = useEditStore.getState
@@ -107,6 +107,22 @@ export function replaceObject(obj: EditObject, coalesceKey?: string): void {
 export function removeObjects(ids: string[], coalesceKey?: string): void {
   if (ids.length === 0) return
   changeObjects((objects) => objects.filter((o) => !ids.includes(o.id)), { coalesceKey })
+}
+
+/**
+ * Deletes an object for the user. Text that replaced page text leaves its erase area behind,
+ * otherwise the original text underneath would come back.
+ */
+export function deleteObject(id: string): void {
+  const obj = edit().objects.find((o) => o.id === id)
+  if (!obj || isErasure(obj)) return
+  if (obj.kind !== 'text' || !obj.cover) {
+    removeObjects([id])
+    return
+  }
+  const { x, y } = obj.rotation === 0 ? obj.cover : obj
+  replaceObject({ ...obj, x, y, text: '' })
+  edit().select(null)
 }
 
 /** Applies new document bytes (page operations) as one undoable step. */

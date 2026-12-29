@@ -7,6 +7,8 @@ export interface TextErase {
   rect: Rect
   /** The run ran up or down the page, so its line thickness is the rect's width. */
   vertical?: boolean
+  /** The rect ends exactly at the glyph edges instead of 1 pt outside them. */
+  exact?: boolean
 }
 
 // Constants from MuPDF's pdf_redact_options.
@@ -40,11 +42,14 @@ export async function eraseText(
       const page = doc.loadPage(pageIndex)
       const toPage = page.getTransform()
       const [vx0, , , vy1] = info.viewBox
-      for (const { rect: r, vertical } of pageErases) {
+      for (const { rect: r, vertical, exact } of pageErases) {
         // Trim across the line (top and bottom, or both sides for vertical text)
         // so tightly spaced neighbour lines stay intact.
-        const insetX = vertical ? r.width * 0.2 : 0
-        const insetY = vertical ? 0 : r.height * 0.2
+        // Along the line, take the margin back: any glyph the rect touches is deleted,
+        // which would eat a letter of the run right next to this one.
+        const along = exact ? 0.05 : 1.1
+        const insetX = vertical ? r.width * 0.2 : Math.min(along, r.width * 0.4)
+        const insetY = vertical ? Math.min(along, r.height * 0.4) : r.height * 0.2
         const user: [number, number, number, number] = [
           vx0 + r.x + insetX,
           vy1 - (r.y + r.height - insetY),

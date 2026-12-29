@@ -48,9 +48,21 @@ export interface TextObject extends BoxBase {
   kind: 'text'
   text: string
   style: TextStyle
-  /** Area painted over before drawing, used when replacing existing page text. */
-  /** `vertical`: the original run ran up or down the page (rotated 90° or 270°). */
-  cover?: Rect & { color: string; vertical?: boolean }
+  /** Area painted over before drawing, used when replacing or deleting existing page text. */
+  cover?: Cover
+}
+
+export interface Cover extends Rect {
+  color: string
+  /** The original run ran up or down the page (rotated 90° or 270°). */
+  vertical?: boolean
+  /** The rect ends exactly at the glyph edges (part of a run); otherwise it has a 1 pt margin. */
+  exact?: boolean
+}
+
+/** Page text that was deleted: only its erase area is left, there is nothing to see or select. */
+export function isErasure(obj: EditObject): obj is TextObject & { cover: Cover } {
+  return obj.kind === 'text' && obj.cover !== undefined && obj.text.trim() === ''
 }
 
 export interface CommentObject extends BoxBase {

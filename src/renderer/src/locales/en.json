@@ -36,7 +36,7 @@
       },
       "text": {
         "title": "Add or fix text",
-        "body": "Add Text (T) writes anywhere on the page. Edit Text (E) lets you click existing text and change it; set the font, size and color in the property bar."
+        "body": "Add Text (T) writes anywhere on the page. Edit Text (E) lets you click existing text and change it; set the font, size and color in the property bar. To delete a text, click it and press Delete. Text you select with the mouse using the Select tool (V) is deleted with Delete too."
       },
       "markup": {
         "title": "Mark up and take notes",
@@ -285,6 +285,7 @@
     "border": "Border",
     "width": "Width",
     "move": "Move",
+    "delete": "Delete",
     "opacity": "Opacity",
     "note": "Note",
     "notePlaceholder": "Type a note..."

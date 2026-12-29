@@ -21,6 +21,7 @@ import { hexToRgb } from './geometry'
 import {
   COMMENT_PADDING,
   NOTE_SIZE,
+  isErasure,
   type EditObject,
   type ImageObject,
   type InkObject,
@@ -119,12 +120,12 @@ async function drawTextLike(ctx: Context, page: PDFPage, info: PageSize, obj: Te
   const lines = layoutLines(obj.text, obj.style, innerWidth)
   const lh = lineHeight(obj.style)
   const height = Math.max(1, lines.length) * lh + padding * 2
-  const font = await fontWithAllGlyphs(ctx, obj.style, obj.text)
-
   if (obj.kind === 'text' && obj.cover && !ctx.textErased) {
     const { x, y } = toUser(info, obj.cover.x, obj.cover.y + obj.cover.height)
     page.drawRectangle({ x, y, width: obj.cover.width, height: obj.cover.height, color: color(obj.cover.color) })
   }
+  if (isErasure(obj)) return
+  const font = await fontWithAllGlyphs(ctx, obj.style, obj.text)
 
   const fullHeight = font.heightAtSize(obj.style.size)
   // pdf-lib's { descender: false } subtracts the descent twice (ascent - descent),
@@ -257,7 +258,7 @@ export async function exportEdits(
   if (objects.length === 0) return bytes
   const erases = objects.flatMap((o) =>
     o.kind === 'text' && o.cover
-      ? [{ pageIndex: o.pageIndex, rect: o.cover, vertical: o.cover.vertical === true }]
+      ? [{ pageIndex: o.pageIndex, rect: o.cover, vertical: o.cover.vertical === true, exact: o.cover.exact === true }]
       : []
   )
   const erased = await eraseText(bytes, erases, pageSizes)

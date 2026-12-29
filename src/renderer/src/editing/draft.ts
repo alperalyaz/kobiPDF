@@ -5,6 +5,7 @@ import { addObject, removeObjects, replaceObject } from './history'
 import { lineHeight } from './fonts'
 import {
   COMMENT_PADDING,
+  isErasure,
   newId,
   type CommentObject,
   type Point,
@@ -106,7 +107,10 @@ export function commitDraft(): void {
   // Emptying replaced page text deletes it: the object keeps only its erase area.
   const empty = draft.text.trim() === '' && !draft.cover
   if (draft.id) {
+    const before = edit().objects.find((o) => o.id === draft.id)
     if (empty) removeObjects([draft.id])
+    // A deleted text that was only clicked is not a change.
+    else if (before && isErasure(before) && draft.text.trim() === '') return
     else replaceObject(draftToObject(draft, draft.id))
     return
   }
@@ -114,6 +118,12 @@ export function commitDraft(): void {
   // Re-typing the same text over the original would only add a visible cover.
   if (draft.originalText !== undefined && draft.text === draft.originalText) return
   addObject(draftToObject(draft, newId()), false)
+}
+
+/** Deletes the text being edited, and with it the page text it stands for. */
+export function deleteDraft(): void {
+  edit().updateDraft({ text: '' })
+  commitDraft()
 }
 
 export function cancelDraft(): void {

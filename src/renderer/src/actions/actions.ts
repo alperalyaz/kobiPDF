@@ -46,8 +46,9 @@ import {
 } from 'lucide-react'
 import { commitDraft } from '../editing/draft'
 import { closeNote } from '../editing/notes'
-import { removeObjects, redo, undo } from '../editing/history'
+import { deleteObject, redo, undo } from '../editing/history'
 import { drawSignature, insertImage } from '../editing/imageOps'
+import { deleteSelectedText, hasSelectedText } from '../editing/pageTools'
 import {
   deletePages,
   extractPages,
@@ -150,10 +151,11 @@ export const actions = {
     labelKey: 'tools.deleteObject',
     shortcut: 'Delete',
     hidden: true,
-    enabled: (_s, e) => e.selectedId !== null,
+    enabled: (s, e) => hasDoc(s) && (e.selectedId !== null || hasSelectedText()),
     run: () => {
       const id = edit().selectedId
-      if (id) removeObjects([id])
+      if (hasSelectedText()) void deleteSelectedText()
+      else if (id) deleteObject(id)
     }
   },
   deselect: {

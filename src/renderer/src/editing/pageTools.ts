@@ -2,10 +2,18 @@ import { useAppStore, type PageSize, type ToolId } from '../store/useAppStore'
 import { useEditStore } from '../store/useEditStore'
 import { commitDraft, nextDraftToken } from './draft'
 import { faceMetrics, measureText, usableFont, whenFontReady } from './fonts'
-import { fontAt } from './pdfFonts'
+import { fontAt, runSlice } from './pdfFonts'
 import { boundsOfPoints, clientToPage, rgbToHex, rotateVector } from './geometry'
 import { changeObjects } from './history'
-import { newId, type FontFamily, type MarkupObject, type MarkupType, type Rect, type TextStyle } from './types'
+import {
+  newId,
+  type FontFamily,
+  type MarkupObject,
+  type MarkupType,
+  type Rect,
+  type TextObject,
+  type TextStyle
+} from './types'
 
 export const MARKUP_TOOLS: Partial<Record<ToolId, MarkupType>> = {
   underline: 'underline',
@@ -221,6 +229,126 @@ function fontFromPdfName(pdfName: string): { font: FontFamily; bold: boolean; it
     bold: /bold|black|heavy|semibold|demi/.test(name),
     italic: /italic|oblique/.test(name)
   }
+}
+
+interface SelectedRun {
+  span: HTMLElement
+  node: Text
+  from: number
+  to: number
+}
+
+/** Page text runs touched by the current selection, with the selected part of each. */
+function selectedRuns(): SelectedRun[] {
+  const selection = window.getSelection()
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return []
+  const range = selection.getRangeAt(0)
+  const runs: SelectedRun[] = []
+  for (const span of document.querySelectorAll<HTMLElement>('[data-viewer] [data-page] .textLayer span')) {
+    const node = span.firstChild
+    if (!(node instanceof Text) || !range.intersectsNode(node)) continue
+    const from = range.startContainer === node ? range.startOffset : 0
+    const to = range.endContainer === node ? range.endOffset : node.data.length
+    if (node.data.slice(from, to).trim() !== '') runs.push({ span, node, from, to })
+  }
+  return runs
+}
+
+export const hasSelectedText = (): boolean => selectedRuns().length > 0
+
+/** Deletes the page text selected with the mouse, as one undoable step. */
+export async function deleteSelectedText(): Promise<void> {
+  const doc = useAppStore.getState().document
+  const runs = selectedRuns()
+  if (!doc || runs.length === 0) return
+  const { zoom } = useAppStore.getState()
+  const { settings, objects } = useEditStore.getState()
+  // Everything on screen is measured now; the awaits below must not see a scrolled or zoomed page.
+  const measured = runs.flatMap(({ span, node, from, to }) => {
+    const wrapper = span.closest<HTMLElement>('[data-page]')
+    if (!wrapper) return []
+    const pageIndex = Number(wrapper.dataset.page) - 1
+    const size = doc.pageSizes[pageIndex]
+    const whole = node.data.slice(0, from).trim() === '' && node.data.slice(to).trim() === ''
+    const part = document.createRange()
+    part.setStart(node, from)
+    part.setEnd(node, to)
+    const clientRect = whole ? span.getBoundingClientRect() : part.getBoundingClientRect()
+    const rect = clientRectToPage(clientRect, wrapper.getBoundingClientRect(), size, zoom)
+    const canvas = wrapper.querySelector('canvas')
+    const angle = Number(span.dataset.pdfAngle) || 0
+    const run = {
+      text: node.data,
+      x: Number(span.dataset.pdfX ?? NaN),
+      baseline: Number(span.dataset.pdfBaseline ?? NaN),
+      width: Number(span.dataset.pdfWidth ?? NaN)
+    }
+    return [
+      {
+        pageIndex,
+        size,
+        whole,
+        rect,
+        angle,
+        run,
+        from,
+        to,
+        fontSize: Number(span.dataset.pdfSize) || rect.height,
+        ink: canvas ? inkInside(canvas, clientRect) : settings.text.color,
+        paper: canvas ? backgroundAround(canvas, clientRect) : '#ffffff'
+      }
+    ]
+  })
+  window.getSelection()?.removeAllRanges()
+
+  const created: TextObject[] = []
+  for (const m of measured) {
+    let { rect } = m
+    // Already deleted (or replaced) text can still be selected until the file is saved.
+    const cx = rect.x + rect.width / 2
+    const cy = rect.y + rect.height / 2
+    const gone = objects.some(
+      (o) =>
+        o.kind === 'text' &&
+        o.cover &&
+        o.pageIndex === m.pageIndex &&
+        cx >= o.cover.x &&
+        cx <= o.cover.x + o.cover.width &&
+        cy >= o.cover.y &&
+        cy <= o.cover.y + o.cover.height
+    )
+    if (gone) continue
+    if (!m.whole && m.angle === 0 && Number.isFinite(m.run.x + m.run.baseline + m.run.width)) {
+      const slice = await runSlice(doc.bytes, m.pageIndex, m.size, m.run, m.from, m.to)
+      if (slice) rect = { ...rect, x: slice.left, width: slice.right - slice.left }
+    }
+    const vertical = m.angle === 90 || m.angle === 270
+    const padX = m.whole || vertical ? 1 : 0
+    const padY = m.whole || !vertical ? 1 : 0
+    created.push({
+      id: newId(),
+      kind: 'text',
+      pageIndex: m.pageIndex,
+      x: rect.x,
+      y: rect.y,
+      width: rect.width + m.fontSize * 0.5,
+      rotation: 0,
+      text: '',
+      style: { ...settings.text, size: Math.max(4, Math.round(m.fontSize * 10) / 10), color: m.ink },
+      cover: {
+        x: rect.x - padX,
+        y: rect.y - padY,
+        width: rect.width + padX * 2,
+        height: rect.height + padY * 2,
+        color: m.paper,
+        vertical,
+        exact: !m.whole
+      }
+    })
+  }
+  // The tab may have been switched or the page changed while measuring.
+  if (created.length === 0 || useAppStore.getState().document?.bytes !== doc.bytes) return
+  changeObjects((current) => [...current, ...created])
 }
 
 /** Ascent and descent (em fractions) of the face actually drawn (a twin may differ from the real font). */

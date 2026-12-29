@@ -36,7 +36,7 @@
       },
       "text": {
         "title": "Metin ekleyin veya düzeltin",
-        "body": "Metin Ekle (T) ile sayfada istediğiniz yere yazı yazın. Metni Düzenle (E) ile belgede var olan yazıya tıklayıp değiştirin; yazı tipi, punto ve renk üstteki özellik çubuğundan ayarlanır."
+        "body": "Metin Ekle (T) ile sayfada istediğiniz yere yazı yazın. Metni Düzenle (E) ile belgede var olan yazıya tıklayıp değiştirin; yazı tipi, punto ve renk üstteki özellik çubuğundan ayarlanır. Bir yazıyı silmek için tıklayıp Delete'e basın. Seç aracıyla (V) fareyle seçtiğiniz yazılar da Delete ile silinir."
       },
       "markup": {
         "title": "İşaretleyin ve not alın",
@@ -285,6 +285,7 @@
     "border": "Kenarlık",
     "width": "Kalınlık",
     "move": "Taşı",
+    "delete": "Sil",
     "opacity": "Saydamlık",
     "note": "Not",
     "notePlaceholder": "Not yazın..."

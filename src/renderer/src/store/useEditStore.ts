@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { EditObject, Rect, TextAlign, TextStyle } from '../editing/types'
+import type { Cover, EditObject, TextAlign, TextStyle } from '../editing/types'
 
 export interface Snapshot {
   bytes: Uint8Array | null
@@ -20,7 +20,7 @@ export interface TextDraft {
   style: TextStyle
   fill: string
   border: string
-  cover?: Rect & { color: string; vertical?: boolean }
+  cover?: Cover
   /** For "edit existing text": unchanged text is discarded instead of committed. */
   originalText?: string
   /** Changes only when a new box is opened, not when that box is moved. */

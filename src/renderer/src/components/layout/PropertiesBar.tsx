@@ -1,9 +1,10 @@
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Trash } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FontFamily, MarkupType, TextAlign, TextStyle } from '../../editing/types'
 import { fontChoices, fontLabel, useFontsVersion } from '../../editing/fonts'
-import { replaceObject } from '../../editing/history'
+import { deleteDraft } from '../../editing/draft'
+import { deleteObject, replaceObject } from '../../editing/history'
 import { useAppStore, type ToolId } from '../../store/useAppStore'
 import { useEditStore } from '../../store/useEditStore'
 
@@ -371,6 +372,21 @@ export function PropertiesBar(): JSX.Element | null {
             patchSettings((s) => ({ ...s, note: { color } }))
           }}
         />
+      )}
+
+      {(draft || selected) && (
+        <>
+          <span className="h-4 w-px shrink-0 bg-chrome-border" />
+          <button
+            type="button"
+            title={`${t('properties.delete')} (Delete)`}
+            onClick={() => (draft ? deleteDraft() : selected && deleteObject(selected.id))}
+            className="flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] text-accent hover:bg-accent-soft"
+          >
+            <Trash size={13} />
+            {t('properties.delete')}
+          </button>
+        </>
       )}
     </div>
   )

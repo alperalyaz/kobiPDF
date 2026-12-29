@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { commitDraft } from '../../editing/draft'
+import { commitDraft, deleteDraft } from '../../editing/draft'
 import { clientDeltaToPage } from '../../editing/geometry'
 import { measureText } from '../../editing/fonts'
 import { textLikeHeight } from '../../editing/layout'
@@ -43,6 +43,11 @@ export function DraftEditor({
     el.focus({ preventScroll: true })
     el.setSelectionRange(el.value.length, el.value.length)
   }, [draft.token])
+
+  const untouched = (): boolean => {
+    const obj = useEditStore.getState().objects.find((o) => o.id === draft.id)
+    return draft.text === (draft.originalText ?? (obj && 'text' in obj ? obj.text : undefined))
+  }
 
   const onGripPointerDown = (event: ReactPointerEvent): void => {
     if (event.button !== 0) return
@@ -117,6 +122,16 @@ export function DraftEditor({
               e.preventDefault()
               e.stopPropagation()
               commitDraft()
+              return
+            }
+            // The box opens with the caret at the end, where Delete has nothing to remove:
+            // pressing it right after the click deletes the whole text.
+            const field = e.currentTarget
+            const atEnd = field.selectionStart === field.value.length
+            if (e.key === 'Delete' && !e.repeat && atEnd && draft.text !== '' && untouched()) {
+              e.preventDefault()
+              e.stopPropagation()
+              deleteDraft()
             }
           }}
           className="relative z-[1] block size-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"

@@ -20,6 +20,7 @@ import { closeNote } from '../../editing/notes'
 import { editPageText, MARKUP_TOOLS } from '../../editing/pageTools'
 import { isTouchLike, onTap, trackPointer } from '../../editing/pointer'
 import {
+  isErasure,
   newId,
   NOTE_SIZE,
   type EditObject,
@@ -452,7 +453,7 @@ export function PageLayers({ pdf, pageIndex, size, zoom, visible }: PageLayersPr
   }
 
   const showTextLayer = visible && TEXT_LAYER_TOOLS.has(tool)
-  const selected = objects.find((o) => o.id === selectedId)
+  const selected = objects.find((o) => o.id === selectedId && !isErasure(o))
   const frameStyle = {
     position: 'absolute',
     left: (outerWidth - frameWidth) / 2,
@@ -583,9 +584,10 @@ export function PageLayers({ pdf, pageIndex, size, zoom, visible }: PageLayersPr
           key={o.id}
           data-object
           style={{
-            ...boxStyle(objectBox(o), zoom),
+            // Deleted text has nothing to grab; with Edit Text its place can be clicked to type again.
+            ...boxStyle(isErasure(o) ? { ...o.cover, rotation: 0 } : objectBox(o), zoom),
             zIndex: 10,
-            pointerEvents: objectsInteractive ? 'auto' : 'none',
+            pointerEvents: objectsInteractive && (tool === 'editText' || !isErasure(o)) ? 'auto' : 'none',
             cursor: tool === 'editText' && o.kind !== 'image' ? 'text' : 'move',
             // A selected object follows the finger; others let the finger scroll the page.
             touchAction: o.id === selectedId ? 'none' : undefined
