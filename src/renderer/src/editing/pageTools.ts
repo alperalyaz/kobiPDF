@@ -6,6 +6,7 @@ import { fontAt, runSlice } from './pdfFonts'
 import { boundsOfPoints, clientToPage, rgbToHex, rotateVector } from './geometry'
 import { changeObjects } from './history'
 import {
+  isCovered,
   newId,
   type FontFamily,
   type MarkupObject,
@@ -192,7 +193,7 @@ function fontFromCss(fontFamily: string): FontFamily {
  * Maps a PDF font name such as "ABCDEF+LiberationSans-Bold" or "Arial,Bold" to
  * a face we can draw with. Metric-compatible clones map to the Windows font.
  */
-function fontFromPdfName(pdfName: string): { font: FontFamily; bold: boolean; italic: boolean } | null {
+export function fontFromPdfName(pdfName: string): { font: FontFamily; bold: boolean; italic: boolean } | null {
   const name = pdfName.replace(/^[A-Z]{6}\+/, '').toLowerCase().replace(/[\s_-]/g, '')
   if (!name) return null
   const match: [string, FontFamily][] = [
@@ -305,18 +306,7 @@ export async function deleteSelectedText(): Promise<void> {
   for (const m of measured) {
     let { rect } = m
     // Already deleted (or replaced) text can still be selected until the file is saved.
-    const cx = rect.x + rect.width / 2
-    const cy = rect.y + rect.height / 2
-    const gone = objects.some(
-      (o) =>
-        o.kind === 'text' &&
-        o.cover &&
-        o.pageIndex === m.pageIndex &&
-        cx >= o.cover.x &&
-        cx <= o.cover.x + o.cover.width &&
-        cy >= o.cover.y &&
-        cy <= o.cover.y + o.cover.height
-    )
+    const gone = objects.some((o) => o.kind === 'text' && o.cover && o.pageIndex === m.pageIndex && isCovered(o.cover, m.rect))
     if (gone) continue
     if (!m.whole && m.angle === 0 && Number.isFinite(m.run.x + m.run.baseline + m.run.width)) {
       const slice = await runSlice(doc.bytes, m.pageIndex, m.size, m.run, m.from, m.to)

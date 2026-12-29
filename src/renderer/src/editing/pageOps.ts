@@ -1,10 +1,10 @@
 import { degrees, PDFDocument } from 'pdf-lib'
 import { formatPageRanges, openDialog } from '../components/dialogs/dialogStore'
-import { exportCurrent, reportEditError, reportFailure, showDocument } from '../services/fileService'
+import { exportCurrent, holdDocument, reportEditError, reportFailure, showDocument } from '../services/fileService'
 import { targetPages, useAppStore } from '../store/useAppStore'
 import { commitDraft } from './draft'
 import { changeBytes } from './history'
-import { withKobiMetadata } from './pdfMetadata'
+import { confirmPasswordChange, finishFile, isPasswordCancel, mayEdit, unlockFile } from '../services/security'
 import type { EditObject } from './types'
 
 const store = useAppStore.getState
@@ -43,6 +43,7 @@ export function deletePages(): Promise<void> {
     const count = doc.pageSizes.length
     // A PDF needs at least one page, so deleting every page leaves one blank page of the first page's size.
     const all = pages.length >= count
+    const sameDocument = holdDocument(true)
     const confirmed = await openDialog({
       type: 'confirm',
       titleKey: 'dialogs.deletePages.title',
@@ -51,7 +52,7 @@ export function deletePages(): Promise<void> {
       confirmKey: 'dialogs.deletePages.confirm',
       danger: true
     })
-    if (!confirmed) return
+    if (!confirmed || !sameDocument()) return
     const pdf = await PDFDocument.load(doc.bytes, { updateMetadata: false })
     const { width, height } = pdf.getPage(0).getSize()
     for (const pageNumber of [...pages].sort((a, b) => b - a)) pdf.removePage(pageNumber - 1)
@@ -117,6 +118,7 @@ async function copyToNewDocument(source: PDFDocument, indices: number[]): Promis
 export function extractPages(): Promise<void> {
   return guarded(async () => {
     const doc = store().document!
+    const sameDocument = holdDocument()
     const indices = await openDialog({
       type: 'pageRange',
       titleKey: 'dialogs.extract.title',
@@ -124,12 +126,12 @@ export function extractPages(): Promise<void> {
       initial: formatPageRanges(targetPages()),
       pageCount: doc.pageSizes.length
     })
-    if (!indices) return
+    if (!indices || !(await confirmPasswordChange(doc.security)) || !sameDocument()) return
     const bytes = await exportCurrent()
-    if (!bytes) return
+    if (!bytes || !sameDocument()) return
     const out = await copyToNewDocument(await PDFDocument.load(bytes, { updateMetadata: false }), indices)
     const suffix = formatPageRanges(indices.map((i) => i + 1)).replace(/\s/g, '').replace(/,/g, '_')
-    const result = await window.api.saveFileAs(await withKobiMetadata(out), `${baseName(doc.name)}-${suffix}.pdf`)
+    const result = await window.api.saveFileAs(await finishFile(out, doc.security), `${baseName(doc.name)}-${suffix}.pdf`)
     if (!result.ok) return reportFailure(result)
     store().showNotice({ kind: 'info', key: 'messages.extracted', params: { name: result.value.name } })
   })
@@ -141,22 +143,47 @@ export async function mergePdfs(): Promise<void> {
   if (!result.ok) return reportFailure(result)
   const files = result.value
   const doc = store().document
+  const sameDocument = holdDocument(true)
   try {
     store().setLoading(true)
     const base = doc ? await PDFDocument.load(doc.bytes, { updateMetadata: false }) : await PDFDocument.create()
+    let mixed = false
+    const sources: Uint8Array[] = []
     for (const file of files) {
-      const source = await PDFDocument.load(file.data, { updateMetadata: false })
+      const { bytes, security } = await unlockFile(file.name, file.data)
+      if (!mayEdit(security)) {
+        store().showNotice({ kind: 'error', key: 'errors.mergeRestricted', params: { name: file.name } })
+        return
+      }
+      // The result opens without a password although one of its parts did not.
+      if (security && (!doc?.security || (security.userPassword !== '' && doc.security.userPassword === ''))) mixed = true
+      sources.push(bytes)
+    }
+    if (mixed) {
+      store().setLoading(false)
+      const ok = await openDialog({
+        type: 'confirm',
+        titleKey: 'dialogs.mergeProtected.title',
+        messageKey: 'dialogs.mergeProtected.message',
+        confirmKey: 'dialogs.mergeProtected.confirm'
+      })
+      if (!ok) return
+      store().setLoading(true)
+    }
+    for (const data of sources) {
+      const source = await PDFDocument.load(data, { updateMetadata: false })
       for (const page of await base.copyPages(source, source.getPageIndices())) base.addPage(page)
     }
     const bytes = await base.save()
     if (doc) {
+      if (!sameDocument()) return
       await changeBytes(bytes, undefined, doc.pageSizes.length + 1)
     } else {
-      await showDocument({ path: null, name: files.length === 1 ? files[0].name : 'Merged.pdf', data: bytes }, { unsaved: true })
+      await showDocument({ path: null, name: files.length === 1 ? files[0].name : 'Merged.pdf', data: bytes, security: null }, { unsaved: true })
     }
     store().showNotice({ kind: 'info', key: 'messages.merged', params: { count: String(files.length) } })
   } catch (err) {
-    reportEditError(err)
+    if (!isPasswordCancel(err)) reportEditError(err)
   } finally {
     store().setLoading(false)
   }
@@ -165,20 +192,22 @@ export async function mergePdfs(): Promise<void> {
 export function splitPdf(): Promise<void> {
   return guarded(async () => {
     const doc = store().document!
+    const sameDocument = holdDocument()
     const groups = await openDialog({ type: 'split', pageCount: doc.pageSizes.length })
-    if (!groups) return
+    if (!groups || !(await confirmPasswordChange(doc.security))) return
     const dir = await window.api.pickDirectory()
     if (!dir.ok) return reportFailure(dir)
+    if (!sameDocument()) return
     store().setLoading(true)
     try {
       const bytes = await exportCurrent()
-      if (!bytes) return
+      if (!bytes || !sameDocument()) return
       const source = await PDFDocument.load(bytes, { updateMetadata: false })
       const digits = String(groups.length).length
       for (const [i, group] of groups.entries()) {
         const out = await copyToNewDocument(source, group)
         const name = `${baseName(doc.name)}-${String(i + 1).padStart(digits, '0')}.pdf`
-        const written = await window.api.writeInDirectory(dir.value, name, await withKobiMetadata(out))
+        const written = await window.api.writeInDirectory(dir.value, name, await finishFile(out, doc.security))
         if (!written.ok) return reportFailure(written)
       }
       store().showNotice({ kind: 'info', key: 'messages.split', params: { count: String(groups.length) } })

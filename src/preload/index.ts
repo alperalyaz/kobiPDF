@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { IpcChannels, type KobiPdfApi } from '../shared/ipc'
 
 function subscribe<T extends unknown[]>(channel: string, callback: (...args: T) => void): () => void {
@@ -15,6 +15,11 @@ const api: KobiPdfApi = {
   saveFile: (path, data) => ipcRenderer.invoke(IpcChannels.fileSave, path, data),
   saveFileAs: (data, suggestedName) =>
     ipcRenderer.invoke(IpcChannels.fileSaveAs, data, suggestedName),
+  openDroppedFile: (file) => ipcRenderer.invoke(IpcChannels.fileOpenDropped, webUtils.getPathForFile(file)),
+  recentFiles: () => ipcRenderer.invoke(IpcChannels.recentList),
+  openRecent: (path) => ipcRenderer.invoke(IpcChannels.recentOpen, path),
+  forgetRecent: (path) => ipcRenderer.invoke(IpcChannels.recentForget, path),
+  editCommand: (command) => ipcRenderer.invoke(IpcChannels.editCommand, command),
   openImage: () => ipcRenderer.invoke(IpcChannels.imageOpen),
   pickDirectory: () => ipcRenderer.invoke(IpcChannels.dirPick),
   writeInDirectory: (dir, fileName, data) =>

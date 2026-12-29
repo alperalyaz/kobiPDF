@@ -11,6 +11,7 @@ export function BusyOverlay(): JSX.Element | null {
   const { t } = useTranslation()
   const loading = useAppStore((s) => s.loading)
   const busy = useAppStore((s) => s.busy)
+  const progress = useAppStore((s) => s.busyProgress)
   const shown = loading || busy !== null
   // Back does nothing while saving; leaving mid-save could lose the file.
   useBackHandler(shown, () => true)
@@ -20,6 +21,20 @@ export function BusyOverlay(): JSX.Element | null {
       <div className="flex items-center gap-2 rounded-md bg-white px-4 py-3 shadow">
         <LoaderCircle size={18} className="animate-spin text-brand" />
         <span>{t(busy ?? 'common.loading')}</span>
+        {progress && (
+          <>
+            <span className="tabular-nums text-ink-muted">
+              {progress.done} / {progress.total}
+            </span>
+            <button
+              type="button"
+              onClick={progress.cancel}
+              className="ml-2 rounded border border-chrome-border px-2 py-0.5 hover:bg-chrome"
+            >
+              {t('common.cancel')}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

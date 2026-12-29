@@ -16,7 +16,9 @@ import {
   FolderOpen,
   Hand,
   Highlighter,
+  History,
   ImagePlus,
+  LockKeyholeOpen,
   Maximize,
   MessageSquare,
   MousePointer2,
@@ -25,11 +27,13 @@ import {
   PenTool,
   Printer,
   Redo2,
+  Replace,
   RotateCcw,
   RotateCw,
   Save,
   SaveAll,
   Scan,
+  Search,
   Share2,
   Split,
   SquareDashedMousePointer,
@@ -67,6 +71,9 @@ import {
   saveAs,
   share
 } from '../services/fileService'
+import { mayEdit, mayPrint, unlockEditing } from '../services/security'
+import { openDialog } from '../components/dialogs/dialogStore'
+import { isSearchOpen, openSearch, stepHit } from '../search/search'
 import { useAppStore, type AppState, type ToolId } from '../store/useAppStore'
 import { useEditStore, type EditState } from '../store/useEditStore'
 
@@ -107,6 +114,17 @@ export const actions = {
     labelKey: 'tools.open',
     shortcut: 'Ctrl+O',
     run: () => void (__ANDROID__ ? openReplacing() : openFromDialog())
+  },
+  recentFiles: {
+    icon: History,
+    labelKey: 'tools.recentFiles',
+    run: () => void openDialog({ type: 'recent' })
+  },
+  unlockEditing: {
+    icon: LockKeyholeOpen,
+    labelKey: 'tools.unlockEditing',
+    enabled: (s) => !mayEdit(s.document?.security ?? null) || !mayPrint(s.document?.security ?? null),
+    run: () => void unlockEditing()
   },
   save: { icon: Save, labelKey: 'tools.save', shortcut: 'Ctrl+S', enabled: hasDoc, run: () => void save() },
   saveAs: { icon: SaveAll, labelKey: 'tools.saveAs', shortcut: 'Ctrl+Shift+S', enabled: hasDoc, run: () => void saveAs() },
@@ -267,6 +285,38 @@ export const actions = {
     active: (s) => s.sidebarOpen
   },
 
+  search: {
+    icon: Search,
+    labelKey: 'tools.search',
+    shortcut: 'Ctrl+F',
+    enabled: hasDoc,
+    run: () => openSearch(),
+    active: (s) => s.sidebarOpen && s.sidebarPanel === 'search'
+  },
+  replace: {
+    icon: Replace,
+    labelKey: 'tools.replace',
+    shortcut: 'Ctrl+H',
+    enabled: hasDoc,
+    run: () => openSearch(undefined, true)
+  },
+  findNext: {
+    icon: Search,
+    labelKey: 'search.next',
+    shortcut: 'F3',
+    hidden: true,
+    enabled: hasDoc,
+    run: () => (isSearchOpen() ? stepHit(1) : openSearch())
+  },
+  findPrevious: {
+    icon: Search,
+    labelKey: 'search.previous',
+    shortcut: 'Shift+F3',
+    hidden: true,
+    enabled: hasDoc,
+    run: () => (isSearchOpen() ? stepHit(-1) : openSearch())
+  },
+
   addText: tool('addText', Type, 'tools.addText', 'T'),
   editText: tool('editText', TextCursorInput, 'tools.editText', 'E'),
   insertImage: {
@@ -352,6 +402,21 @@ export function isActionEnabled(id: ActionId, state: AppState, editState: EditSt
   return action.enabled ? action.enabled(state, editState) : true
 }
 
+/** Actions that change the document or take its content out; its owner may have locked them. */
+const EDITING = new Set<ActionId>([
+  'addText', 'editText', 'insertImage', 'editObject', 'highlight', 'underline', 'strikeout', 'pen', 'eraser',
+  'stickyNote', 'commentBox', 'rotateLeft', 'rotateRight', 'deletePage', 'extractPages', 'reorderPages', 'splitPdf',
+  'mergePdfs', 'drawSignature', 'imageSignature', 'deleteObject', 'movePagesUp', 'movePagesDown'
+])
+
 export function runAction(id: ActionId): void {
-  if (isActionEnabled(id, store(), edit())) getAction(id).run()
+  if (!isActionEnabled(id, store(), edit())) return
+  if (EDITING.has(id) && !mayEdit(store().document?.security ?? null)) {
+    // Ask for the owner password; with it, the action goes on as if nothing had been in the way.
+    // A tool still picked from another tab would be switched off by picking it again.
+    store().setActiveTool('select')
+    void unlockEditing().then((ok) => ok && runAction(id))
+    return
+  }
+  getAction(id).run()
 }

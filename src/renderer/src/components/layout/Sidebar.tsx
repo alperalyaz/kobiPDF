@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Bookmark, ChevronDown, ChevronRight, LayoutGrid, type LucideIcon } from 'lucide-react'
+import { Bookmark, ChevronDown, ChevronRight, LayoutGrid, Search, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { movePages } from '../../editing/pageOps'
 import { resolveDestinationPage } from '../../services/pdfService'
 import { useAppStore, type OpenDocument, type SidebarPanel } from '../../store/useAppStore'
 import { PageCanvas } from '../viewer/PageCanvas'
+import { openThumbnailMenu } from '../viewer/pageMenu'
+import { ThumbEdits } from '../viewer/ThumbEdits'
+import { openSearch } from '../../search/search'
+import { SearchPanel } from './SearchPanel'
 
 const THUMB_WIDTH = 132
 
 const panels: { id: SidebarPanel; icon: LucideIcon; labelKey: string }[] = [
   { id: 'thumbnails', icon: LayoutGrid, labelKey: 'sidebar.thumbnails' },
-  { id: 'bookmarks', icon: Bookmark, labelKey: 'sidebar.bookmarks' }
+  { id: 'bookmarks', icon: Bookmark, labelKey: 'sidebar.bookmarks' },
+  { id: 'search', icon: Search, labelKey: 'tools.search' }
 ]
 
 function Thumbnails({ doc }: { doc: OpenDocument }): JSX.Element {
@@ -79,6 +84,7 @@ function Thumbnails({ doc }: { doc: OpenDocument }): JSX.Element {
               data-thumb={page}
               draggable
               onClick={(e) => onItemClick(page, e)}
+              onContextMenu={(e) => openThumbnailMenu(e, page)}
               onDragStart={(e) => {
                 const pages =
                   selectedPages.includes(page) && selectedPages.length > 0 ? selectedPages : [page]
@@ -98,6 +104,9 @@ function Thumbnails({ doc }: { doc: OpenDocument }): JSX.Element {
                 pageNumber={page}
                 size={size}
                 scale={THUMB_WIDTH / size.width}
+                layers={(visible) =>
+                  visible && <ThumbEdits pageIndex={index} size={size} scale={THUMB_WIDTH / size.width} />
+                }
                 className={`outline-offset-2 ${selected ? 'outline-2 outline-brand' : 'outline-1 outline-chrome-border hover:outline-ink-muted'} outline`}
               />
               <span className={`text-[11px] ${current ? 'font-semibold text-brand' : 'text-ink-muted'}`}>
@@ -203,7 +212,7 @@ export function Sidebar(): JSX.Element {
               type="button"
               title={t(labelKey)}
               aria-pressed={selected}
-              onClick={() => (selected ? toggle() : setPanel(id))}
+              onClick={() => (selected ? toggle() : id === 'search' ? openSearch() : setPanel(id))}
               className={`flex h-8 w-8 items-center justify-center rounded ${selected ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-chrome'}`}
             >
               <Icon size={17} />
@@ -212,14 +221,18 @@ export function Sidebar(): JSX.Element {
         })}
       </nav>
       {open && (
-        <div className="flex w-[184px] flex-col">
+        <div className={`flex flex-col ${panel === 'search' ? 'w-[300px]' : 'w-[184px]'}`}>
           <div className="border-b border-chrome-border px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
             {t(panels.find((p) => p.id === panel)?.labelKey ?? '')}
           </div>
-          <div className="flex-1 overflow-y-auto">
-            {doc && panel === 'thumbnails' && <Thumbnails doc={doc} />}
-            {doc && panel === 'bookmarks' && <Bookmarks doc={doc} />}
-          </div>
+          {panel === 'search' ? (
+            <SearchPanel />
+          ) : (
+            <div className="flex-1 overflow-y-auto">
+              {doc && panel === 'thumbnails' && <Thumbnails doc={doc} />}
+              {doc && panel === 'bookmarks' && <Bookmarks doc={doc} />}
+            </div>
+          )}
         </div>
       )}
     </aside>

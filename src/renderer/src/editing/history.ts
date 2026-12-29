@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { loadPdf } from '../services/pdfService'
+import { refuseRestricted } from '../services/security'
 import { useAppStore, type AppState, type DocumentSession } from '../store/useAppStore'
 import { useEditStore, type EditState, type Snapshot } from '../store/useEditStore'
 import { isErasure, type EditObject } from './types'
@@ -81,6 +82,7 @@ export function changeObjects(
   fn: (objects: EditObject[]) => EditObject[],
   options: { coalesceKey?: string } = {}
 ): void {
+  if (refuseRestricted()) return
   const before = currentSnapshot()
   const next = fn(before.objects)
   if (next === before.objects) return
@@ -132,6 +134,7 @@ export function changeBytes(
   page?: number
 ): Promise<void> {
   return enqueue(async () => {
+    if (refuseRestricted()) return
     const tabId = app().activeDocumentId
     const before = currentSnapshot()
     await reloadBytes(bytes, page, tabId)

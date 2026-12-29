@@ -5,7 +5,7 @@ import { clientDeltaToPage } from '../../editing/geometry'
 import { measureText } from '../../editing/fonts'
 import { textLikeHeight } from '../../editing/layout'
 import { trackPointer } from '../../editing/pointer'
-import { COMMENT_PADDING } from '../../editing/types'
+import { COMMENT_PADDING, coverAreas } from '../../editing/types'
 import { useAppStore } from '../../store/useAppStore'
 import { useEditStore, type TextDraft } from '../../store/useEditStore'
 import { boxStyle, textCss } from './ObjectViews'
@@ -83,18 +83,20 @@ export function DraftEditor({
 
   return (
     <>
-      {draft.cover && (
-        <div
-          style={{
-            position: 'absolute',
-            left: draft.cover.x * zoom,
-            top: draft.cover.y * zoom,
-            width: draft.cover.width * zoom,
-            height: draft.cover.height * zoom,
-            background: draft.cover.color
-          }}
-        />
-      )}
+      {draft.cover &&
+        coverAreas(draft.cover).map((area, i) => (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: area.x * zoom,
+              top: area.y * zoom,
+              width: area.width * zoom,
+              height: area.height * zoom,
+              background: draft.cover?.color
+            }}
+          />
+        ))}
       <div
         data-draft
         onPointerDown={(e) => e.stopPropagation()}

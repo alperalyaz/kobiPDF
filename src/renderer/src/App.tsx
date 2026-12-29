@@ -4,6 +4,10 @@ import { BusyOverlay } from './components/layout/BusyOverlay'
 import { PhoneApp } from './components/phone/PhoneApp'
 import { DefaultAppBanner } from './components/layout/DefaultAppBanner'
 import { DocumentTabs } from './components/layout/DocumentTabs'
+import { ContextMenu } from './components/common/ContextMenu'
+import { openTextFieldMenu } from './components/viewer/pageMenu'
+import { guardCopy, listenToClipboard } from './editing/clipboard'
+import { DropZone } from './components/layout/DropZone'
 import { NoticeBar } from './components/layout/NoticeBar'
 import { PropertiesBar } from './components/layout/PropertiesBar'
 import { Ribbon } from './components/layout/Ribbon'
@@ -63,6 +67,19 @@ export default function App(): JSX.Element {
     registerFonts()
   }, [])
 
+  useEffect(() => {
+    if (__ANDROID__) {
+      window.addEventListener('copy', guardCopy)
+      return () => window.removeEventListener('copy', guardCopy)
+    }
+    const stop = listenToClipboard()
+    window.addEventListener('contextmenu', openTextFieldMenu)
+    return () => {
+      stop()
+      window.removeEventListener('contextmenu', openTextFieldMenu)
+    }
+  }, [])
+
   // The phone has its own layout; the desktop ribbon, tabs and sidebar never show there.
   if (__ANDROID__) return <PhoneApp />
 
@@ -83,6 +100,8 @@ export default function App(): JSX.Element {
       <StatusBar />
       <DialogHost />
       <BusyOverlay />
+      <DropZone />
+      <ContextMenu />
     </div>
   )
 }

@@ -5,6 +5,11 @@ export const IpcChannels = {
   fileSave: 'file:save',
   fileSaveAs: 'file:save-as',
   fileOpenExternal: 'file:open-external',
+  fileOpenDropped: 'file:open-dropped',
+  recentList: 'recent:list',
+  recentOpen: 'recent:open',
+  recentForget: 'recent:forget',
+  editCommand: 'edit:command',
   imageOpen: 'image:open',
   dirPick: 'dir:pick',
   fileWriteInDir: 'file:write-in-dir',
@@ -47,6 +52,8 @@ export type FileErrorCode =
   | 'CORRUPT'
   | 'NOT_ALLOWED'
   | 'UNSUPPORTED_IMAGE'
+  | 'NO_PRINTER'
+  | 'NOT_PDF'
   | 'UNKNOWN'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; code: FileErrorCode; message?: string }
@@ -71,6 +78,16 @@ export interface SavedFile {
   location?: string
 }
 
+/** A PDF opened or saved before; `path` is only a key for openRecent. */
+export interface RecentFile {
+  path: string
+  name: string
+  folder: string
+}
+
+export const EDIT_COMMANDS = ['cut', 'copy', 'paste', 'selectAll'] as const
+export type EditCommand = (typeof EDIT_COMMANDS)[number]
+
 export type AppLanguage = 'tr' | 'en'
 
 /** 'unsupported': not Windows, or a development build that Windows does not know about. */
@@ -79,6 +96,8 @@ export type DefaultPdfStatus = 'default' | 'notDefault' | 'unsupported'
 export interface PrinterInfo {
   name: string
   displayName: string
+  /** The Windows default printer. */
+  isDefault?: boolean
 }
 
 export interface PrintRequest {
@@ -113,6 +132,14 @@ export interface KobiPdfApi {
   confirmClose: () => void
   onCloseRequested: (callback: () => void) => () => void
   onOpenExternalFile: (callback: (path: string) => void) => () => void
+  /** Desktop: reads a PDF dropped onto the window. Its path is worked out from the File itself. */
+  openDroppedFile?: (file: File) => Promise<Result<OpenedFile>>
+  recentFiles?: () => Promise<RecentFile[]>
+  openRecent?: (path: string) => Promise<Result<OpenedFile>>
+  /** Takes one file off the recent list, or all of them. */
+  forgetRecent?: (path?: string) => Promise<void>
+  /** Desktop: Cut, Copy, ... on whatever has the focus, as if the shortcut was pressed. */
+  editCommand?: (command: EditCommand) => Promise<void>
   /** Opens the system share sheet for a saved file. Android only. */
   shareFile?: (path: string) => Promise<void>
   /** Android: which app opens PDFs now ("none" = the system asks every time). */

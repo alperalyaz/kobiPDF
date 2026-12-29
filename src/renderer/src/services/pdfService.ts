@@ -92,7 +92,9 @@ export function renderPageToCanvas(
   pdf: PDFDocumentProxy,
   pageNumber: number,
   canvas: HTMLCanvasElement,
-  scale: number
+  scale: number,
+  /** Bitmap pixels per CSS pixel. Printing passes 1 so the result does not depend on the screen. */
+  devicePixels = window.devicePixelRatio || 1
 ): { promise: Promise<void>; cancel: () => void } {
   let cancelled = false
   let cancelTask: (() => void) | null = null
@@ -103,7 +105,7 @@ export function renderPageToCanvas(
     const base = page.getViewport({ scale })
     // Cap the backing store so very high zoom levels don't exhaust GPU memory.
     const maxPixelRatio = Math.sqrt(MAX_CANVAS_PIXELS / (base.width * base.height))
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio, MAX_PIXEL_RATIO)
+    const pixelRatio = Math.min(devicePixels, maxPixelRatio, MAX_PIXEL_RATIO)
     const viewport = page.getViewport({ scale: scale * pixelRatio })
     // Render offscreen: resizing the visible canvas would blank it until the render finishes.
     const offscreen = document.createElement('canvas')

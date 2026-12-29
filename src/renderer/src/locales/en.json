@@ -28,7 +28,7 @@
     "howto": {
       "open": {
         "title": "Open a PDF",
-        "body": "Click Open on the File tab or press Ctrl+O. Each PDF you open gets its own tab. If kobiPDF is your default PDF app, just double-click a PDF file."
+        "body": "Click Open on the File tab or press Ctrl+O. Each PDF you open gets its own tab. If kobiPDF is your default PDF app, just double-click a PDF file. You can also drop a file on the window, and find recent files on the start screen."
       },
       "navigate": {
         "title": "Move around the document",
@@ -44,7 +44,7 @@
       },
       "signature": {
         "title": "Add a signature or stamp",
-        "body": "In the Signature / Stamp window, draw your signature with the mouse or upload an image. Signatures you place are kept in the list for next time."
+        "body": "In the Signature / Stamp window, draw your signature with the mouse or upload an image. Signatures you place are kept in the list for next time. A picture you copied can be pasted straight onto the page with Ctrl+V."
       },
       "pages": {
         "title": "Organize pages",
@@ -53,6 +53,10 @@
       "save": {
         "title": "Save or print",
         "body": "Ctrl+S saves, Ctrl+Shift+S saves as a new file, and Ctrl+P opens the print preview. Ctrl+Z undoes any change."
+      },
+      "search": {
+        "title": "Find and replace",
+        "body": "Ctrl+F opens the search panel: results are listed and F3 goes to the next one. Options such as whole words, match case, notes and all open documents are in the panel. With Ctrl+H, replace a word one by one, or everywhere in the document with \"Replace all\"."
       }
     },
     "shortcuts": {
@@ -78,7 +82,7 @@
       },
       "encrypted": {
         "q": "Can I open password-protected or encrypted PDFs?",
-        "a": "Not yet. Password-protected and encrypted documents aren't supported at the moment."
+        "a": "Yes. kobiPDF asks for the password and protects the document with the same one when saving. If the owner locked editing, the owner password is needed to edit. Documents encrypted with a certificate are not supported."
       },
       "undo": {
         "q": "I changed something by mistake. Can I undo it?",
@@ -187,7 +191,8 @@
     "dismiss": "Dismiss",
     "cancel": "Cancel",
     "close": "Close",
-    "untitled": "Untitled"
+    "untitled": "Untitled",
+    "printing": "Preparing to print..."
   },
   "ribbon": {
     "tabs": {
@@ -216,7 +221,8 @@
       "transform": "Rotate",
       "combine": "Combine",
       "signature": "Signature",
-      "language": "Language"
+      "language": "Language",
+      "lock": "Document lock"
     }
   },
   "tools": {
@@ -267,7 +273,11 @@
     "movePagesUp": "Move Pages Up",
     "movePagesDown": "Move Pages Down",
     "langTr": "Türkçe",
-    "langEn": "English"
+    "langEn": "English",
+    "search": "Search",
+    "recentFiles": "Recent Files",
+    "unlockEditing": "Unlock Editing",
+    "replace": "Find and Replace"
   },
   "properties": {
     "font": "Font",
@@ -356,6 +366,26 @@
       "namePlaceholder": "Name it",
       "cleanPaper": "Remove the background",
       "cleanPaperDetail": "Takes out the paper colour and shadows so only the ink goes on the page."
+    },
+    "password": {
+      "openTitle": "Password required",
+      "openMessage": "{{name}} is password protected. Enter the password to open it.",
+      "openConfirm": "Open",
+      "ownerTitle": "Editing is locked",
+      "ownerMessage": "The owner of {{name}} has turned off editing. Enter the owner password to edit it.",
+      "ownerConfirm": "Unlock",
+      "wrong": "Wrong password. Check upper and lower case and try again.",
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "ownerOnly": {
+      "title": "The opening password will change",
+      "message": "You opened this document with the owner password; its other opening password cannot be read from the file. If you save, the document will open only with the password you entered."
+    },
+    "mergeProtected": {
+      "title": "The merged document will have no password",
+      "message": "At least one of the selected files is password protected. The merged document will not be protected. Continue?",
+      "confirm": "Merge"
     }
   },
   "sidebar": {
@@ -376,20 +406,93 @@
     "EACCES": "Permission denied. The file may be read-only or in use by another program.",
     "ENOENT": "The file could not be found. It may have been moved or deleted.",
     "CORRUPT": "This file is damaged or is not a valid PDF document.",
-    "PASSWORD": "This PDF is password protected. Encrypted documents are not supported yet.",
+    "PASSWORD": "This PDF is password protected and could not be opened.",
     "NOT_ALLOWED": "Access to this file was not granted.",
     "UNSUPPORTED_IMAGE": "This image could not be opened. Use a PNG or JPG file.",
     "UNKNOWN": "An unexpected error occurred.",
     "printFailed": "Printing failed.",
-    "ENCRYPTED": "This PDF is encrypted. Encrypted documents cannot be edited.",
+    "ENCRYPTED": "This PDF is encrypted in an unsupported way and cannot be edited.",
     "editFailed": "The document could not be modified.",
-    "noText": "This page has no editable text. Use Add Text on scanned pages."
+    "noText": "This page has no editable text. Use Add Text on scanned pages.",
+    "NO_PRINTER": "The selected printer can no longer be found. Pick another one in the print window.",
+    "NOT_PDF": "Only PDF and picture files can be dropped here.",
+    "RESTRICTED": "The owner of this document has turned off editing. Use Unlock Editing on the Protect tab to enter the owner password.",
+    "PRINT_RESTRICTED": "The owner of this document has turned off printing.",
+    "COPY_RESTRICTED": "The owner of this document has turned off copying text.",
+    "protectFailed": "The document could not be protected with its password, so it was not saved. The file on disk is unchanged.",
+    "mergeRestricted": "The owner of {{name}} does not allow taking its content; nothing was merged.",
+    "documentChanged": "Another document was opened in the meantime, so this was not finished. Go back to your document and try again."
   },
   "messages": {
     "saved": "Saved {{name}}",
     "extracted": "Saved {{name}}",
     "merged": "Merged {{count}} PDFs",
     "split": "Saved {{count}} files",
-    "reorderHint": "Drag thumbnails to reorder pages. Hold Ctrl or Shift to select more than one page."
+    "reorderHint": "Drag thumbnails to reorder pages. Hold Ctrl or Shift to select more than one page.",
+    "unlocked": "Editing unlocked",
+    "nothingToPaste": "There is no text or picture to paste"
+  },
+  "search": {
+    "placeholder": "Search in document",
+    "hint": "Type to search. Accents and upper or lower case do not matter.",
+    "searching": "Searching...",
+    "none": "No results",
+    "noText": "This document is made of scanned pictures; there is no text to search.",
+    "count": "{{count}} results",
+    "countCapped": "first {{count}} results",
+    "page": "Page {{page}}",
+    "next": "Next result",
+    "previous": "Previous result",
+    "clear": "Clear",
+    "highlightAll": "Highlight all results in the document",
+    "highlighted": "{{count}} results highlighted. Use Undo to remove them.",
+    "options": "Search options",
+    "mode": "How to search",
+    "modes": {
+      "phrase": "Search as typed",
+      "all": "Pages containing all the words",
+      "any": "Any of the words"
+    },
+    "allTabs": "Search all open documents",
+    "matchCase": "Match case",
+    "wholeWord": "Whole words only",
+    "exactLetters": "Tell accented letters apart",
+    "exactLettersHint": "When off, \"sifre\" also finds \"şifre\".",
+    "notes": "Also search notes and comments",
+    "replaceWith": "Replace with",
+    "replaceOne": "Replace",
+    "replaceAll": "Replace all",
+    "deleteAll": "Delete all",
+    "keepCase": "Match the case of the old word (INVOICE → RECEIPT)",
+    "replacing": "Replacing...",
+    "replaced": "Replaced in {{count}} places. Use Undo to go back.",
+    "replacedSqueezed": "Replaced in {{count}} places. {{squeezed}} lines were made slightly smaller to fit.",
+    "replacedSkipped": "Replaced in {{count}} places, skipped {{skipped}} (no room for the new word, or the text is split over two lines, slanted, or part of a note).",
+    "cannotReplace": "This one could not be replaced: there is no room for the new word, or the text is split over two lines, slanted, or part of a note in the file."
+  },
+  "recent": {
+    "title": "Recent files",
+    "clear": "Clear list",
+    "remove": "Remove from list",
+    "empty": "No files opened yet."
+  },
+  "drop": {
+    "hint": "Drop to open",
+    "tip": "You can also drag a PDF file onto this window to open it.",
+    "pictureNeedsDocument": "Open a PDF first to add a picture."
+  },
+  "menu": {
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select all",
+    "searchText": "Search in document",
+    "deleteText": "Delete text",
+    "edit": "Edit",
+    "editText": "Edit text",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "addText": "Add text here",
+    "addNote": "Add note here"
   }
 }

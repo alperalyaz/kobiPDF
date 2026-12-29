@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { actions, getAction, runAction, type ActionId } from '../actions/actions'
 import { isDialogOpen } from '../components/dialogs/dialogStore'
+import { useAppStore } from '../store/useAppStore'
 
 interface ParsedShortcut {
   id: ActionId
@@ -52,14 +53,16 @@ export function findShortcut(event: KeyboardEvent): ActionId | null {
 }
 
 /** Shortcuts that still work while typing in a text field (others keep their native meaning there). */
-const TYPING_ALLOWED = new Set<ActionId>(['save', 'saveAs', 'open', 'print'])
-const REPEATABLE = new Set(['pagedown', 'pageup', 'arrowup', 'arrowdown'])
+const TYPING_ALLOWED = new Set<ActionId>(['save', 'saveAs', 'open', 'print', 'search', 'replace', 'findNext', 'findPrevious'])
+const REPEATABLE = new Set(['f3', 'pagedown', 'pageup', 'arrowup', 'arrowdown'])
 
 export function useShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.repeat && !REPEATABLE.has(event.key.toLowerCase())) return
-      if (isDialogOpen()) return
+      // Undo or Close under the busy overlay would change the document being saved or printed.
+      const { busy, loading } = useAppStore.getState()
+      if (isDialogOpen() || busy !== null || loading) return
       const id = findShortcut(event)
       if (!id) return
       if (isTypingTarget(event.target) && !TYPING_ALLOWED.has(id)) return

@@ -1,3 +1,4 @@
+import type { Security } from './security'
 import { settleEdits, isDirty } from '../editing/history'
 import { captureEditSession, useEditStore } from '../store/useEditStore'
 import {
@@ -104,9 +105,12 @@ export function switchDocument(id: string): Promise<void> {
   return enqueue(() => switchNow(id))
 }
 
+/** A file ready to show: `data` is decrypted. */
+export type UnlockedFile = { path: string | null; name: string; data: Uint8Array; security: Security | null }
+
 /** Opens a document in a new tab, or focuses the tab that already has this path. */
 export function openInTab(
-  file: { path: string | null; name: string; data: Uint8Array },
+  file: UnlockedFile,
   loaded: Pick<OpenDocument, 'pdf' | 'pageSizes'>,
   savedBytes: Uint8Array | null
 ): Promise<void> {
@@ -114,7 +118,7 @@ export function openInTab(
 }
 
 async function openNow(
-  file: { path: string | null; name: string; data: Uint8Array },
+  file: UnlockedFile,
   loaded: Pick<OpenDocument, 'pdf' | 'pageSizes'>,
   savedBytes: Uint8Array | null
 ): Promise<void> {
@@ -133,7 +137,7 @@ async function openNow(
     parked: current ? [...state.parked, current] : state.parked,
     documentOrder: [...state.documentOrder, id],
     activeDocumentId: id,
-    document: { path: file.path, name: file.name, bytes: file.data, pdf: loaded.pdf, pageSizes: loaded.pageSizes },
+    document: { path: file.path, name: file.name, bytes: file.data, security: file.security, pdf: loaded.pdf, pageSizes: loaded.pageSizes },
     currentPage: 1,
     selectedPages: [],
     selectionAnchor: null,

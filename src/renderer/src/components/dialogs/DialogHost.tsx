@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DialogButton, Modal } from './Modal'
 import { NewDocumentDialog } from './NewDocumentDialog'
+import { RecentFiles } from '../viewer/RecentFiles'
+import { PasswordDialog } from './PasswordDialog'
 import { PrintDialog } from './PrintDialog'
 import { SignatureDialog } from './SignatureDialog'
 import {
@@ -162,6 +164,20 @@ function SplitDialog({ spec }: { spec: Extract<DialogSpec, { type: 'split' }> })
   )
 }
 
+function RecentDialog(): JSX.Element {
+  const { t } = useTranslation()
+  return (
+    <Modal
+      title={t('tools.recentFiles')}
+      width={520}
+      onCancel={() => closeDialog(null)}
+      footer={<DialogButton onClick={() => closeDialog(null)}>{t('common.close')}</DialogButton>}
+    >
+      <RecentFiles onOpen={() => closeDialog(null)} />
+    </Modal>
+  )
+}
+
 export function DialogHost(): JSX.Element | null {
   const current = useDialogStore((s) => s.current)
   if (!current) return null
@@ -173,6 +189,10 @@ export function DialogHost(): JSX.Element | null {
       return <ConfirmDialog key={key} spec={spec} />
     case 'unsaved':
       return <UnsavedDialog key={key} spec={spec} />
+    case 'password':
+      return <PasswordDialog key={key} spec={spec} />
+    case 'recent':
+      return <RecentDialog key={key} />
     case 'pageRange':
       return <PageRangeDialog key={key} spec={spec} />
     case 'split':

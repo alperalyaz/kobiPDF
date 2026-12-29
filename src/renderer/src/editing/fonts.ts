@@ -364,9 +364,19 @@ export function layoutLines(text: string, style: TextStyle, width: number): stri
     let line = ''
     // A single word wider than the box is broken by characters.
     const breakLongLine = (): void => {
-      while (measure(line.trimEnd(), style) > width && line.trim().length > 1) {
-        let cut = line.length - 1
-        while (cut > 1 && measure(line.slice(0, cut), style) > width) cut--
+      const fits = (length: number): boolean => measure(line.slice(0, length), style) <= width
+      while (line.trim().length > 1) {
+        // Look from the front, so a very long word is never measured as a whole again and again.
+        let high = 64
+        while (high < line.length && fits(high)) high *= 2
+        if (high >= line.length && measure(line.trimEnd(), style) <= width) break
+        let cut = high > 64 ? high / 2 : 1
+        high = Math.min(high, line.length)
+        while (high - cut > 1) {
+          const middle = (cut + high) >> 1
+          if (fits(middle)) cut = middle
+          else high = middle
+        }
         lines.push(line.slice(0, cut))
         line = line.slice(cut)
       }

@@ -10,6 +10,11 @@ import { newId, type ImageObject, type Point } from './types'
 
 const store = useAppStore.getState
 
+export interface PagePoint {
+  pageIndex: number
+  point: Point
+}
+
 /** CSS pixels to PDF points. */
 const PX_TO_PT = 0.75
 
@@ -39,7 +44,7 @@ async function naturalSize(src: string): Promise<{ width: number; height: number
  * The page and the page point at the middle of what the viewer shows, so a new image lands where the
  * user is looking (a tall page's own center may be off screen). Null when no page is laid out.
  */
-function visibleCenter(): { pageIndex: number; point: Point } | null {
+export function visibleCenter(): PagePoint | null {
   const doc = store().document
   const viewer = document.querySelector<HTMLElement>('[data-viewer]')
   if (!doc || !viewer) return null
@@ -66,11 +71,11 @@ function visibleCenter(): { pageIndex: number; point: Point } | null {
 function placeImage(
   image: Pick<ImageObject, 'bytes' | 'src' | 'format' | 'signature'>,
   size: { width: number; height: number },
-  maxWidth: number
+  maxWidth: number,
+  target = visibleCenter()
 ): void {
   const doc = store().document
   if (!doc) return
-  const target = visibleCenter()
   const pageIndex = target?.pageIndex ?? store().currentPage - 1
   const page = doc.pageSizes[pageIndex]
   const rotation = uprightRotation(pageIndex)
@@ -103,7 +108,7 @@ function placeImage(
   }
 }
 
-export async function insertImage(signature = false): Promise<void> {
+export async function insertImage(signature = false, at?: PagePoint): Promise<void> {
   commitDraft()
   if (!store().document) return
   const result = await window.api.openImage()
@@ -117,11 +122,57 @@ export async function insertImage(signature = false): Promise<void> {
     placeImage(
       { bytes: picture.bytes, src: picture.src, format: picture.format, signature },
       { width: picture.width * PX_TO_PT, height: picture.height * PX_TO_PT },
-      signature ? 180 : 400
+      signature ? 180 : 400,
+      at
     )
   } catch (err) {
     console.error(err)
     store().showNotice({ kind: 'error', key: 'errors.UNSUPPORTED_IMAGE' })
+  }
+}
+
+/** Page and point under a place on screen, or null outside the pages. */
+export function pageAt(at: { clientX: number; clientY: number }): PagePoint | null {
+  const el = document.elementFromPoint(at.clientX, at.clientY)?.closest<HTMLElement>('[data-viewer] [data-page]')
+  const pageIndex = Number(el?.dataset.page) - 1
+  const page = store().document?.pageSizes[pageIndex]
+  if (!el || !page) return null
+  return { pageIndex, point: clientToPage(at.clientX, at.clientY, el.getBoundingClientRect(), page, store().zoom) }
+}
+
+/** Other picture types (WebP, BMP, ...) are redrawn as PNG, which a PDF can hold. */
+async function toPng(src: string): Promise<Uint8Array> {
+  const img = await loadPicture(src)
+  const canvas = document.createElement('canvas')
+  canvas.width = img.naturalWidth
+  canvas.height = img.naturalHeight
+  canvas.getContext('2d')?.drawImage(img, 0, 0)
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  if (!blob) throw new Error('The picture could not be converted')
+  return new Uint8Array(await blob.arrayBuffer())
+}
+
+/** Puts a dropped or pasted picture on the page, at the given place or in the middle of the view. */
+export async function insertImageFile(file: Blob, at?: { clientX: number; clientY: number } | PagePoint): Promise<void> {
+  commitDraft()
+  if (!store().document) return
+  const target = (at && ('point' in at ? at : pageAt(at))) || undefined
+  const url = URL.createObjectURL(file)
+  try {
+    // By content: a file's type comes from its extension, and a PNG called .jpg could not be saved.
+    const data = new Uint8Array(await file.arrayBuffer())
+    const starts = (...head: number[]): boolean => head.every((byte, i) => data[i] === byte)
+    const known = starts(0x89, 0x50, 0x4e, 0x47) ? 'png' : starts(0xff, 0xd8, 0xff) ? 'jpg' : null
+    const bytes = known ? data : await toPng(url)
+    const format = known ?? 'png'
+    const src = await toDataUrl(bytes, format)
+    const size = await naturalSize(src)
+    placeImage({ bytes, src, format }, { width: size.width * PX_TO_PT, height: size.height * PX_TO_PT }, 400, target)
+  } catch (err) {
+    console.error(err)
+    store().showNotice({ kind: 'error', key: 'errors.UNSUPPORTED_IMAGE' })
+  } finally {
+    URL.revokeObjectURL(url)
   }
 }
 

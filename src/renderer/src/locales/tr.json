@@ -28,7 +28,7 @@
     "howto": {
       "open": {
         "title": "PDF açın",
-        "body": "Dosya sekmesindeki Aç düğmesine basın veya Ctrl+O kullanın. Birden fazla PDF açarsanız her biri ayrı bir sekmede açılır. kobiPDF'i varsayılan PDF programı yaptıysanız PDF dosyasına çift tıklamanız yeterlidir."
+        "body": "Dosya sekmesindeki Aç düğmesine basın veya Ctrl+O kullanın. Birden fazla PDF açarsanız her biri ayrı bir sekmede açılır. kobiPDF'i varsayılan PDF programı yaptıysanız PDF dosyasına çift tıklamanız yeterlidir. Dosyayı pencereye sürükleyip bırakabilir, son açtıklarınızı başlangıç ekranında bulabilirsiniz."
       },
       "navigate": {
         "title": "Belgede gezinin",
@@ -44,7 +44,7 @@
       },
       "signature": {
         "title": "İmza veya kaşe koyun",
-        "body": "İmza / Kaşe penceresinde imzanızı fareyle çizin ya da resim olarak yükleyin. Yerleştirdiğiniz imzalar bir sonraki sefer için listede saklanır."
+        "body": "İmza / Kaşe penceresinde imzanızı fareyle çizin ya da resim olarak yükleyin. Yerleştirdiğiniz imzalar bir sonraki sefer için listede saklanır. Kopyaladığınız bir resmi Ctrl+V ile doğrudan sayfaya yapıştırabilirsiniz."
       },
       "pages": {
         "title": "Sayfaları düzenleyin",
@@ -53,6 +53,10 @@
       "save": {
         "title": "Kaydedin veya yazdırın",
         "body": "Ctrl+S ile kaydedin, Ctrl+Shift+S ile yeni bir dosya olarak kaydedin. Ctrl+P yazdırma önizlemesini açar. Yaptığınız her şeyi Ctrl+Z ile geri alabilirsiniz."
+      },
+      "search": {
+        "title": "Arayın ve değiştirin",
+        "body": "Ctrl+F arama panelini açar: sonuçlar listelenir, F3 sonrakine geçer. Tam kelime, büyük-küçük harf, notlar ve açık tüm belgeler gibi seçenekler panelin içindedir. Ctrl+H ile bir kelimeyi tek tek ya da \"Tümünü değiştir\" ile belgenin tamamında değiştirin."
       }
     },
     "shortcuts": {
@@ -78,7 +82,7 @@
       },
       "encrypted": {
         "q": "Parolalı veya şifreli PDF'ler açılıyor mu?",
-        "a": "Henüz hayır. Parola korumalı ve şifreli belgeler şu an desteklenmiyor."
+        "a": "Evet. kobiPDF parolayı sorar, kaydederken belgeyi aynı parolayla korur. Sahibi düzenlemeyi kapatmışsa düzenlemek için sahip parolası gerekir. Sertifikayla şifrelenmiş belgeler desteklenmiyor."
       },
       "undo": {
         "q": "Yanlışlıkla bir şeyi değiştirdim, geri alabilir miyim?",
@@ -187,7 +191,8 @@
     "dismiss": "Kapat",
     "cancel": "İptal",
     "close": "Kapat",
-    "untitled": "Adsız"
+    "untitled": "Adsız",
+    "printing": "Yazdırmaya hazırlanıyor..."
   },
   "ribbon": {
     "tabs": {
@@ -216,7 +221,8 @@
       "transform": "Döndür",
       "combine": "Birleştir",
       "signature": "İmza",
-      "language": "Dil"
+      "language": "Dil",
+      "lock": "Belge kilidi"
     }
   },
   "tools": {
@@ -267,7 +273,11 @@
     "movePagesUp": "Sayfaları Yukarı Taşı",
     "movePagesDown": "Sayfaları Aşağı Taşı",
     "langTr": "Türkçe",
-    "langEn": "English"
+    "langEn": "English",
+    "search": "Ara",
+    "recentFiles": "Son Dosyalar",
+    "unlockEditing": "Düzenleme Kilidini Aç",
+    "replace": "Bul ve Değiştir"
   },
   "properties": {
     "font": "Yazı tipi",
@@ -356,6 +366,26 @@
       "namePlaceholder": "Ad ver",
       "cleanPaper": "Zemini temizle",
       "cleanPaperDetail": "Kağıdın rengini ve gölgeleri kaldırır; yalnızca mürekkep sayfaya geçer."
+    },
+    "password": {
+      "openTitle": "Parola gerekli",
+      "openMessage": "{{name}} parolayla korunuyor. Açmak için parolayı girin.",
+      "openConfirm": "Aç",
+      "ownerTitle": "Düzenleme kilidi",
+      "ownerMessage": "{{name}} belgesinin sahibi düzenlemeyi kapatmış. Düzenlemek için sahip parolasını girin.",
+      "ownerConfirm": "Kilidi aç",
+      "wrong": "Parola yanlış. Büyük-küçük harfe dikkat edip yeniden deneyin.",
+      "show": "Parolayı göster",
+      "hide": "Parolayı gizle"
+    },
+    "ownerOnly": {
+      "title": "Açma parolası değişecek",
+      "message": "Belgeyi sahip parolasıyla açtınız; diğer açma parolası dosyadan okunamıyor. Kaydederseniz belge bundan sonra yalnızca sizin girdiğiniz parolayla açılır."
+    },
+    "mergeProtected": {
+      "title": "Birleşik belge parolasız olacak",
+      "message": "Seçtiğiniz dosyalardan en az biri parola korumalı. Birleşik belge parolayla korunmayacak. Devam edilsin mi?",
+      "confirm": "Birleştir"
     }
   },
   "sidebar": {
@@ -376,20 +406,93 @@
     "EACCES": "Erişim reddedildi. Dosya salt okunur olabilir veya başka bir program tarafından kullanılıyor olabilir.",
     "ENOENT": "Dosya bulunamadı. Taşınmış veya silinmiş olabilir.",
     "CORRUPT": "Bu dosya hasarlı veya geçerli bir PDF belgesi değil.",
-    "PASSWORD": "Bu PDF parola korumalı. Şifreli belgeler henüz desteklenmiyor.",
+    "PASSWORD": "Bu PDF parola korumalı ve açılamadı.",
     "NOT_ALLOWED": "Bu dosyaya erişim izni verilmedi.",
     "UNSUPPORTED_IMAGE": "Bu resim açılamadı. PNG veya JPG kullanın.",
     "UNKNOWN": "Beklenmeyen bir hata oluştu.",
     "printFailed": "Yazdırma başarısız oldu.",
-    "ENCRYPTED": "Bu PDF şifreli. Şifreli belgeler düzenlenemez.",
+    "ENCRYPTED": "Bu PDF desteklenmeyen bir yöntemle şifrelenmiş; düzenlenemiyor.",
     "editFailed": "Belge değiştirilemedi.",
-    "noText": "Bu sayfada düzenlenebilir metin yok. Taranmış sayfalarda Metin Ekle kullanın."
+    "noText": "Bu sayfada düzenlenebilir metin yok. Taranmış sayfalarda Metin Ekle kullanın.",
+    "NO_PRINTER": "Seçilen yazıcı artık bulunamıyor. Yazdırma penceresinden başka bir yazıcı seçin.",
+    "NOT_PDF": "Yalnızca PDF ve resim dosyaları bırakılabilir.",
+    "RESTRICTED": "Bu belgenin sahibi düzenlemeyi kapatmış. Koruma sekmesindeki Düzenleme Kilidini Aç ile sahip parolasını girebilirsiniz.",
+    "PRINT_RESTRICTED": "Bu belgenin sahibi yazdırmayı kapatmış.",
+    "COPY_RESTRICTED": "Bu belgenin sahibi yazı kopyalamayı kapatmış.",
+    "protectFailed": "Belge parolasıyla korunamadığı için kaydedilmedi. Diskteki dosya değişmedi.",
+    "mergeRestricted": "{{name}} belgesinin sahibi içeriğin alınmasını kapatmış; birleştirme yapılmadı.",
+    "documentChanged": "Bu sırada başka bir belgeye geçildi, işlem tamamlanmadı. Belgenize dönüp yeniden deneyin."
   },
   "messages": {
     "saved": "{{name}} kaydedildi",
     "extracted": "{{name}} kaydedildi",
     "merged": "{{count}} PDF birleştirildi",
     "split": "{{count}} dosya kaydedildi",
-    "reorderHint": "Sayfaları sıralamak için küçük resimleri sürükleyin. Ctrl veya Shift ile birden fazla sayfa seçebilirsiniz."
+    "reorderHint": "Sayfaları sıralamak için küçük resimleri sürükleyin. Ctrl veya Shift ile birden fazla sayfa seçebilirsiniz.",
+    "unlocked": "Düzenleme kilidi açıldı",
+    "nothingToPaste": "Panoda yapıştırılacak yazı veya resim yok"
+  },
+  "search": {
+    "placeholder": "Belgede ara",
+    "hint": "Aramak için yazın. Türkçe harfler ve büyük-küçük harf fark etmez.",
+    "searching": "Aranıyor...",
+    "none": "Sonuç yok",
+    "noText": "Bu belge taranmış resimlerden oluşuyor, içinde aranacak yazı yok.",
+    "count": "{{count}} sonuç",
+    "countCapped": "ilk {{count}} sonuç",
+    "page": "Sayfa {{page}}",
+    "next": "Sonraki sonuç",
+    "previous": "Önceki sonuç",
+    "clear": "Temizle",
+    "highlightAll": "Tüm sonuçları belgede vurgula",
+    "highlighted": "{{count}} sonuç vurgulandı. Geri Al ile kaldırabilirsiniz.",
+    "options": "Arama seçenekleri",
+    "mode": "Arama biçimi",
+    "modes": {
+      "phrase": "Yazdığım gibi ara",
+      "all": "Tüm kelimelerin geçtiği sayfalar",
+      "any": "Kelimelerden herhangi biri"
+    },
+    "allTabs": "Açık tüm belgelerde ara",
+    "matchCase": "Büyük-küçük harfe duyarlı",
+    "wholeWord": "Yalnızca tam kelime",
+    "exactLetters": "Türkçe harfleri ayırt et",
+    "exactLettersHint": "Kapalıyken \"sifre\" araması \"şifre\"yi de bulur.",
+    "notes": "Notlarda ve yorumlarda da ara",
+    "replaceWith": "Yerine yazılacak",
+    "replaceOne": "Değiştir",
+    "replaceAll": "Tümünü değiştir",
+    "deleteAll": "Tümünü sil",
+    "keepCase": "Büyük-küçük harfi eskisine uydur (FATURA → MAKBUZ)",
+    "replacing": "Değiştiriliyor...",
+    "replaced": "{{count}} yerde değiştirildi. Geri Al ile dönebilirsiniz.",
+    "replacedSqueezed": "{{count}} yerde değiştirildi. {{squeezed}} satır sığması için biraz küçültüldü.",
+    "replacedSkipped": "{{count}} yerde değiştirildi, {{skipped}} yer atlandı (yeni kelime sığmıyor ya da yazı iki satıra bölünmüş, eğik veya bir nota ait).",
+    "cannotReplace": "Bu yer değiştirilemedi: yeni kelime sığmıyor ya da yazı iki satıra bölünmüş, eğik veya dosyadaki bir nota ait."
+  },
+  "recent": {
+    "title": "Son dosyalar",
+    "clear": "Listeyi temizle",
+    "remove": "Listeden çıkar",
+    "empty": "Henüz açılmış bir dosya yok."
+  },
+  "drop": {
+    "hint": "Açmak için bırakın",
+    "tip": "PDF dosyasını bu pencereye sürükleyip bırakarak da açabilirsiniz.",
+    "pictureNeedsDocument": "Resim eklemek için önce bir PDF açın."
+  },
+  "menu": {
+    "cut": "Kes",
+    "copy": "Kopyala",
+    "paste": "Yapıştır",
+    "selectAll": "Tümünü seç",
+    "searchText": "Belgede ara",
+    "deleteText": "Yazıyı sil",
+    "edit": "Düzenle",
+    "editText": "Yazıyı düzenle",
+    "duplicate": "Çoğalt",
+    "delete": "Sil",
+    "addText": "Buraya metin ekle",
+    "addNote": "Buraya not ekle"
   }
 }

@@ -5,9 +5,18 @@ import { closeDialog, parsePageRanges, type DialogSpec } from './dialogStore'
 
 type PrintSpec = Extract<DialogSpec, { type: 'print' }>
 
+const LAST_PRINTER_KEY = 'kobipdf.lastPrinter'
+
+/** The printer used last time if it is still installed, otherwise the Windows default. */
+function initialPrinter(printers: PrintSpec['printers']): string {
+  const last = localStorage.getItem(LAST_PRINTER_KEY)
+  const pick = printers.find((p) => p.name === last) ?? printers.find((p) => p.isDefault) ?? printers[0]
+  return pick?.name ?? ''
+}
+
 export function PrintDialog({ spec }: { spec: PrintSpec }): JSX.Element {
   const { t } = useTranslation()
-  const [deviceName, setDeviceName] = useState(spec.printers[0]?.name ?? '')
+  const [deviceName, setDeviceName] = useState(() => initialPrinter(spec.printers))
   const [copies, setCopies] = useState('1')
   const [scope, setScope] = useState<'all' | 'current' | 'range'>('all')
   const [range, setRange] = useState(String(spec.currentPage))
@@ -23,6 +32,7 @@ export function PrintDialog({ spec }: { spec: PrintSpec }): JSX.Element {
 
   const submit = (): void => {
     if (pages.length === 0) return
+    if (deviceName) localStorage.setItem(LAST_PRINTER_KEY, deviceName)
     closeDialog({
       deviceName: deviceName || undefined,
       copies: copyCount,

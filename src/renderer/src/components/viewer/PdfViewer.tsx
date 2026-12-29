@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { commitDraft } from '../../editing/draft'
+import { rotateVector } from '../../editing/geometry'
 import { onTap } from '../../editing/pointer'
+import type { Rect } from '../../editing/types'
 import { MARKUP_TOOLS, markupFromSelection } from '../../editing/pageTools'
+import { mayEdit } from '../../services/security'
 import { useAppStore, type OpenDocument } from '../../store/useAppStore'
 import { useEditStore } from '../../store/useEditStore'
 import { PageCanvas } from './PageCanvas'
 import { closeNote } from '../../editing/notes'
 import { PageLayers } from './PageLayers'
+import { openPageMenu } from './pageMenu'
 import { usePanning } from './usePanning'
 
 const PAGE_GAP = __ANDROID__ ? 8 : 12
@@ -33,6 +37,26 @@ interface ZoomAnchor {
   y: number
 }
 
+/** Scrolls a place on a page to the middle of the view, unless it is comfortably visible already. */
+function revealRect(el: HTMLElement, pageNumber: number, rect: Rect): void {
+  const page = el.querySelector<HTMLElement>(`[data-page="${pageNumber}"]`)
+  const { document: doc, zoom } = useAppStore.getState()
+  const size = doc?.pageSizes[pageNumber - 1]
+  if (!page || !size) return
+  const offset = rotateVector(
+    { x: rect.x + rect.width / 2 - size.baseWidth / 2, y: rect.y + rect.height / 2 - size.baseHeight / 2 },
+    size.rotation
+  )
+  const x = page.offsetLeft + page.offsetWidth / 2 + offset.x * zoom
+  const y = page.offsetTop + page.offsetHeight / 2 + offset.y * zoom
+  const margin = 60
+  if (y < el.scrollTop + margin || y > el.scrollTop + el.clientHeight - margin) {
+    // The page counts as current once its top passes 35% of the view (onScroll); keep it that way.
+    el.scrollTop = Math.max(y - el.clientHeight / 2, page.offsetTop - el.clientHeight * 0.35 + 1)
+  }
+  if (x < el.scrollLeft + margin || x > el.scrollLeft + el.clientWidth - margin) el.scrollLeft = x - el.clientWidth / 2
+}
+
 export function PdfViewer({ doc }: { doc: OpenDocument }): JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -42,7 +66,7 @@ export function PdfViewer({ doc }: { doc: OpenDocument }): JSX.Element {
   const scrollMode = useAppStore((s) => s.scrollMode)
   const currentPage = useAppStore((s) => s.currentPage)
   const navRequest = useAppStore((s) => s.navRequest)
-  const markupType = useAppStore((s) => MARKUP_TOOLS[s.activeTool])
+  const markupType = useAppStore((s) => (mayEdit(s.document?.security ?? null) ? MARKUP_TOOLS[s.activeTool] : undefined))
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 })
   const zoomAnchorRef = useRef<ZoomAnchor | null>(null)
   const prevZoomRef = useRef(zoom)
@@ -183,6 +207,10 @@ export function PdfViewer({ doc }: { doc: OpenDocument }): JSX.Element {
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
+    if (navRequest.rect) {
+      revealRect(el, navRequest.page, navRequest.rect)
+      return
+    }
     if (scrollMode === 'single') {
       el.scrollTop = 0
       return
@@ -218,6 +246,8 @@ export function PdfViewer({ doc }: { doc: OpenDocument }): JSX.Element {
   // Clicking anywhere outside the open text box, selection or note commits / clears them.
   // With a finger this waits for a tap, so a finger placed to scroll keeps the text box and selection.
   const onPointerDownCapture = (event: React.PointerEvent<HTMLDivElement>): void => {
+    // A right click only opens the menu; it must not commit or deselect what the menu is about.
+    if (event.pointerType === 'mouse' && event.button === 2) return
     const target = event.target as HTMLElement
     onTap(event, () => {
       if (!target.closest('[data-draft]')) commitDraft()
@@ -247,6 +277,7 @@ export function PdfViewer({ doc }: { doc: OpenDocument }): JSX.Element {
       onScroll={onScroll}
       onWheel={onWheelSingle}
       onPointerDownCapture={onPointerDownCapture}
+      onContextMenu={__ANDROID__ ? undefined : openPageMenu}
       {...panHandlers}
     >
       <div

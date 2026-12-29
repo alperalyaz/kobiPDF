@@ -20,6 +20,7 @@ import { closeNote } from '../../editing/notes'
 import { editPageText, MARKUP_TOOLS } from '../../editing/pageTools'
 import { isTouchLike, onTap, trackPointer } from '../../editing/pointer'
 import {
+  coverAreas,
   isErasure,
   newId,
   NOTE_SIZE,
@@ -29,10 +30,12 @@ import {
   type Point,
   type Rect
 } from '../../editing/types'
+import { mayEdit } from '../../services/security'
 import { useAppStore, type PageSize, type ToolId } from '../../store/useAppStore'
 import { useEditStore } from '../../store/useEditStore'
 import { DraftEditor } from './DraftEditor'
 import { BoxObjectContent, boxStyle, InkShape, MarkupShape, NoteIcon } from './ObjectViews'
+import { SearchMarks } from './SearchMarks'
 import { TextLayer } from './TextLayer'
 
 interface PageLayersProps {
@@ -183,7 +186,8 @@ function useFileNotes(pdf: PDFDocumentProxy, pageIndex: number, size: PageSize, 
  * inside a frame that matches the unrotated page and is rotated with CSS.
  */
 export function PageLayers({ pdf, pageIndex, size, zoom, visible }: PageLayersProps): JSX.Element {
-  const tool = useAppStore((s) => s.activeTool)
+  // A document its owner locked can only be read, whatever tool was picked in another tab.
+  const tool = useAppStore((s) => (s.activeTool !== 'hand' && !mayEdit(s.document?.security ?? null) ? 'select' : s.activeTool))
   const allObjects = useEditStore((s) => s.objects)
   const selectedId = useEditStore((s) => s.selectedId)
   const draft = useEditStore((s) => s.draft)
@@ -522,6 +526,7 @@ export function PageLayers({ pdf, pageIndex, size, zoom, visible }: PageLayersPr
           <g
             key={o.id}
             data-object
+            data-object-id={o.id}
             style={{
               pointerEvents: svgInteractive && (o.kind === 'ink' || tool === 'editObject') ? 'auto' : 'none',
               cursor: 'move'
@@ -563,26 +568,29 @@ export function PageLayers({ pdf, pageIndex, size, zoom, visible }: PageLayersPr
       </svg>
 
       {boxObjects.map((o) =>
-        o.kind === 'text' && o.cover ? (
-          <div
-            key={`cover-${o.id}`}
-            className="pointer-events-none absolute"
-            style={{
-              left: o.cover.x * zoom,
-              top: o.cover.y * zoom,
-              width: o.cover.width * zoom,
-              height: o.cover.height * zoom,
-              background: o.cover.color,
-              zIndex: 9
-            }}
-          />
-        ) : null
+        o.kind === 'text' && o.cover
+          ? coverAreas(o.cover).map((area, i) => (
+              <div
+                key={`cover-${o.id}-${i}`}
+                className="pointer-events-none absolute"
+                style={{
+                  left: area.x * zoom,
+                  top: area.y * zoom,
+                  width: area.width * zoom,
+                  height: area.height * zoom,
+                  background: o.cover?.color,
+                  zIndex: 9
+                }}
+              />
+            ))
+          : null
       )}
 
       {boxObjects.map((o) => (
         <div
           key={o.id}
           data-object
+          data-object-id={o.id}
           style={{
             // Deleted text has nothing to grab; with Edit Text its place can be clicked to type again.
             ...boxStyle(isErasure(o) ? { ...o.cover, rotation: 0 } : objectBox(o), zoom),
@@ -607,6 +615,7 @@ export function PageLayers({ pdf, pageIndex, size, zoom, visible }: PageLayersPr
         <div
           key={n.id}
           data-object
+          data-object-id={n.id}
           style={{
             ...boxStyle(objectBox(n), zoom),
             zIndex: 20,
@@ -638,6 +647,8 @@ export function PageLayers({ pdf, pageIndex, size, zoom, visible }: PageLayersPr
           <NoteIcon color={n.color} zoom={zoom} pageRotation={size.rotation} />
         </div>
       ))}
+
+      <SearchMarks pageIndex={pageIndex} size={size} zoom={zoom} />
 
       {selected && (
         <SelectionFrame

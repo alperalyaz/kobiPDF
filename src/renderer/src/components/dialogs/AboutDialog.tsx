@@ -31,7 +31,7 @@ const TABS: { id: TabId; icon: LucideIcon }[] = [
 /** Full license texts of the bundled stand-in fonts (copyright line + SIL OFL 1.1). */
 const FONT_LICENSES = [liberationLicense, carlitoLicense, gelasioLicense]
 
-const HOWTO_STEPS =['open', 'navigate', 'text', 'markup', 'signature', 'pages', 'save'] as const
+const HOWTO_STEPS =['open', 'navigate', 'search', 'text', 'markup', 'signature', 'pages', 'save'] as const
 const PHONE_HOWTO_STEPS = ['open', 'navigate', 'text', 'signature', 'save'] as const
 const FAQ_ITEMS = ['free', 'offline', 'default', 'scanned', 'encrypted', 'undo', 'bug'] as const
 

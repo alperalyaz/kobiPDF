@@ -16,11 +16,12 @@ import {
 import type { PageSize } from '../store/useAppStore'
 import { fallbackFamily, getFontBytes, layoutLines, lineHeight, canSubset } from './fonts'
 import { markupLineWidth } from './layout'
-import { eraseText } from './eraseText'
+import { eraseText, type TextErase } from './eraseText'
 import { hexToRgb } from './geometry'
 import {
   COMMENT_PADDING,
   NOTE_SIZE,
+  coverAreas,
   isErasure,
   type EditObject,
   type ImageObject,
@@ -40,8 +41,6 @@ interface Context {
   doc: PDFDocument
   fonts: Map<string, Promise<PDFFont>>
   images: Map<Uint8Array, Promise<PDFImage>>
-  /** True when the replaced text was already deleted from the file. */
-  textErased: boolean
 }
 
 function embedFont(ctx: Context, style: TextStyle): Promise<PDFFont> {
@@ -120,10 +119,6 @@ async function drawTextLike(ctx: Context, page: PDFPage, info: PageSize, obj: Te
   const lines = layoutLines(obj.text, obj.style, innerWidth)
   const lh = lineHeight(obj.style)
   const height = Math.max(1, lines.length) * lh + padding * 2
-  if (obj.kind === 'text' && obj.cover && !ctx.textErased) {
-    const { x, y } = toUser(info, obj.cover.x, obj.cover.y + obj.cover.height)
-    page.drawRectangle({ x, y, width: obj.cover.width, height: obj.cover.height, color: color(obj.cover.color) })
-  }
   if (isErasure(obj)) return
   const font = await fontWithAllGlyphs(ctx, obj.style, obj.text)
 
@@ -256,16 +251,28 @@ export async function exportEdits(
   pageSizes: PageSize[]
 ): Promise<Uint8Array> {
   if (objects.length === 0) return bytes
-  const erases = objects.flatMap((o) =>
-    o.kind === 'text' && o.cover
-      ? [{ pageIndex: o.pageIndex, rect: o.cover, vertical: o.cover.vertical === true, exact: o.cover.exact === true }]
-      : []
-  )
+  const colors = new Map<TextErase, string>()
+  for (const o of objects) {
+    if (o.kind !== 'text' || !o.cover) continue
+    const { vertical, exact, color: paper } = o.cover
+    for (const rect of coverAreas(o.cover)) {
+      colors.set({ pageIndex: o.pageIndex, rect, vertical, exact, uniform: o.cover.areas !== undefined, rewritten: !isErasure(o) }, paper)
+    }
+  }
+  const erases = [...colors.keys()]
   const erased = await eraseText(bytes, erases, pageSizes)
-  const doc = await PDFDocument.load(erased ?? bytes, { updateMetadata: false })
+  const doc = await PDFDocument.load(erased?.bytes ?? bytes, { updateMetadata: false })
   doc.registerFontkit(fontkit)
-  const ctx: Context = { doc, fonts: new Map(), images: new Map(), textErased: erased !== null }
+  const ctx: Context = { doc, fonts: new Map(), images: new Map() }
   const pages = doc.getPages()
+  // All covers first: one must not hide the new text of the line next to it.
+  for (const erase of erased ? erased.scanned : erases) {
+    const info = pageSizes[erase.pageIndex]
+    const { rect } = erase
+    if (!pages[erase.pageIndex] || !info) continue
+    const { x, y } = toUser(info, rect.x, rect.y + rect.height)
+    pages[erase.pageIndex].drawRectangle({ x, y, width: rect.width, height: rect.height, color: color(colors.get(erase) ?? '#ffffff') })
+  }
 
   for (const obj of objects) {
     const page = pages[obj.pageIndex]

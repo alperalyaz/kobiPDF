@@ -20,7 +20,7 @@ export const ribbonTabs: RibbonTabConfig[] = [
     id: 'file',
     labelKey: 'ribbon.tabs.file',
     groups: [
-      { id: 'document', labelKey: 'ribbon.groups.document', large: ['newDocument', 'open', 'save', 'saveAs', 'close'] },
+      { id: 'document', labelKey: 'ribbon.groups.document', large: __ANDROID__ ? ['newDocument', 'open', 'save', 'saveAs', 'close'] : ['newDocument', 'open', 'recentFiles', 'save', 'saveAs', 'close'] },
       { id: 'output', labelKey: 'ribbon.groups.output', large: [__ANDROID__ ? 'share' : 'print'] }
     ]
   },
@@ -28,7 +28,7 @@ export const ribbonTabs: RibbonTabConfig[] = [
     id: 'home',
     labelKey: 'ribbon.tabs.home',
     groups: [
-      { id: 'tools', labelKey: 'ribbon.groups.tools', large: ['hand', 'select'] },
+      { id: 'tools', labelKey: 'ribbon.groups.tools', large: __ANDROID__ ? ['hand', 'select'] : ['hand', 'select', 'search'] },
       {
         id: 'zoom',
         labelKey: 'ribbon.groups.zoom',
@@ -45,7 +45,7 @@ export const ribbonTabs: RibbonTabConfig[] = [
     id: 'edit',
     labelKey: 'ribbon.tabs.edit',
     groups: [
-      { id: 'text', labelKey: 'ribbon.groups.text', large: ['addText', 'editText'] },
+      { id: 'text', labelKey: 'ribbon.groups.text', large: __ANDROID__ ? ['addText', 'editText'] : ['addText', 'editText', 'replace'] },
       { id: 'objects', labelKey: 'ribbon.groups.objects', large: ['insertImage', 'editObject'] }
     ]
   },
@@ -94,7 +94,8 @@ export const ribbonTabs: RibbonTabConfig[] = [
     id: 'protect',
     labelKey: 'ribbon.tabs.protect',
     groups: [
-      { id: 'signature', labelKey: 'ribbon.groups.signature', large: ['drawSignature', 'imageSignature'] }
+      { id: 'signature', labelKey: 'ribbon.groups.signature', large: ['drawSignature', 'imageSignature'] },
+      { id: 'lock', labelKey: 'ribbon.groups.lock', large: ['unlockEditing'] }
     ]
   }
 ]

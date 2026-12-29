@@ -50,6 +50,7 @@ export interface TextObject extends BoxBase {
   style: TextStyle
   /** Area painted over before drawing, used when replacing or deleting existing page text. */
   cover?: Cover
+  line?: LinePart
 }
 
 export interface Cover extends Rect {
@@ -58,6 +59,24 @@ export interface Cover extends Rect {
   vertical?: boolean
   /** The rect ends exactly at the glyph edges (part of a run); otherwise it has a 1 pt margin. */
   exact?: boolean
+  /** The parts that really hold the old text, when a line mixes sizes: the whole rect would reach its neighbours. */
+  areas?: Rect[]
+}
+
+export const coverAreas = (cover: Cover): Rect[] => cover.areas ?? [cover]
+
+/** True when the middle of `rect` lies under the cover, i.e. the page text there is gone for the user. */
+export function isCovered(cover: Cover, rect: Rect): boolean {
+  const x = rect.x + rect.width / 2
+  const y = rect.y + rect.height / 2
+  return coverAreas(cover).some((a) => x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height)
+}
+
+/** Objects that together make up one rewritten line of page text. */
+export interface LinePart {
+  id: string
+  /** How far the line may reach, measured along its writing direction. */
+  limit: number
 }
 
 /** Page text that was deleted: only its erase area is left, there is nothing to see or select. */

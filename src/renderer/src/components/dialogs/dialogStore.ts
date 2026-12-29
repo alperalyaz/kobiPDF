@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { PrinterInfo } from '../../../../shared/ipc'
 
 export interface PrintDialogResult {
   deviceName?: string
@@ -31,6 +32,8 @@ export type DialogSpec =
       danger?: boolean
     }
   | { type: 'unsaved'; name: string }
+  | { type: 'password'; name: string; kind: 'open' | 'owner'; wrong: boolean }
+  | { type: 'recent' }
   | { type: 'pageRange'; titleKey: string; confirmKey: string; initial: string; pageCount: number }
   | { type: 'split'; pageCount: number }
   | { type: 'signature' }
@@ -40,11 +43,15 @@ export type DialogSpec =
       pageCount: number
       currentPage: number
       previews: { page: number; src: string }[]
-      printers: { name: string; displayName: string }[]
+      printers: PrinterInfo[]
     }
 
 export type DialogResult<S extends DialogSpec> = S extends { type: 'confirm' }
   ? boolean
+  : S extends { type: 'password' }
+    ? string | null
+  : S extends { type: 'recent' }
+    ? null
   : S extends { type: 'unsaved' }
     ? 'save' | 'discard' | 'cancel'
     : S extends { type: 'pageRange' }

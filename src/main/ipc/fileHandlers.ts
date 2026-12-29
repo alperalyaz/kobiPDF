@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { basename, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 /**
  * File name for display. Names made on a Mac or by some apps store letters
@@ -11,8 +11,13 @@ function displayName(path: string): string {
   return basename(path).normalize('NFC')
 }
 import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { defaultPrinterName } from '../defaultPrinter'
+import { forgetFile, isRecent, recentPaths, rememberFile } from '../recentFiles'
 import {
+  EDIT_COMMANDS,
   IpcChannels,
+  type EditCommand,
+  type RecentFile,
   type FileErrorCode,
   type OpenedFile,
   type OpenedImage,
@@ -79,6 +84,13 @@ async function readPdf(path: string): Promise<Result<OpenedFile>> {
   }
 }
 
+/** Opens a PDF for the user, who will find it under recent files next time. */
+async function openPdf(path: string): Promise<Result<OpenedFile>> {
+  const result = await readPdf(path)
+  if (result.ok) rememberFile(path)
+  return result
+}
+
 async function writePdf(path: string, data: Uint8Array): Promise<Result<SavedFile>> {
   try {
     await writeFile(path, data)
@@ -111,7 +123,33 @@ export function registerFileHandlers(): void {
   ipcMain.handle(IpcChannels.fileOpen, async (event): Promise<Result<OpenedFile>> => {
     const [path] = await showOpen(event.sender, { properties: ['openFile'], filters: PDF_FILTER })
     if (!path) return fail('CANCELLED')
-    return readPdf(approvePath(path))
+    return openPdf(approvePath(path))
+  })
+
+  ipcMain.handle(IpcChannels.fileOpenDropped, async (_event, path: unknown): Promise<Result<OpenedFile>> => {
+    // Empty when the dropped item is not a file on disk (an e-mail attachment, for example).
+    if (typeof path !== 'string' || path === '') return fail('NOT_ALLOWED')
+    if (!path.toLowerCase().endsWith('.pdf')) return fail('NOT_PDF')
+    return openPdf(approvePath(path))
+  })
+
+  ipcMain.handle(IpcChannels.recentList, (): RecentFile[] =>
+    recentPaths().map((path) => ({ path, name: displayName(path), folder: dirname(path).normalize('NFC') }))
+  )
+
+  ipcMain.handle(IpcChannels.recentOpen, async (_event, path: unknown): Promise<Result<OpenedFile>> => {
+    if (typeof path !== 'string' || !isRecent(path)) return fail('NOT_ALLOWED')
+    const result = await openPdf(approvePath(path))
+    if (!result.ok && result.code === 'ENOENT') forgetFile(path)
+    return result
+  })
+
+  ipcMain.handle(IpcChannels.recentForget, (_event, path: unknown): void => {
+    forgetFile(typeof path === 'string' ? path : undefined)
+  })
+
+  ipcMain.handle(IpcChannels.editCommand, (event, command: unknown): void => {
+    if (EDIT_COMMANDS.includes(command as EditCommand)) event.sender[command as EditCommand]()
   })
 
   ipcMain.handle(IpcChannels.fileOpenMany, async (event): Promise<Result<OpenedFile[]>> => {
@@ -172,7 +210,7 @@ export function registerFileHandlers(): void {
 
   ipcMain.handle(IpcChannels.fileReadPath, async (_event, path: unknown) => {
     if (typeof path !== 'string' || !isApproved(path)) return fail<OpenedFile>('NOT_ALLOWED')
-    return readPdf(resolve(path))
+    return openPdf(resolve(path))
   })
 
   ipcMain.handle(IpcChannels.fileSave, async (_event, path: unknown, data: unknown) => {
@@ -194,23 +232,29 @@ export function registerFileHandlers(): void {
         ? await dialog.showSaveDialog(win, options)
         : await dialog.showSaveDialog(options)
       if (canceled || !filePath) return fail('CANCELLED')
-      return writePdf(approvePath(filePath), data)
+      const result = await writePdf(approvePath(filePath), data)
+      if (result.ok) rememberFile(result.value.path)
+      return result
     }
   )
 
   ipcMain.handle(IpcChannels.appGetPrinters, async (event): Promise<PrinterInfo[]> => {
     const printers = await event.sender.getPrintersAsync()
-    return printers.map((printer) => ({ name: printer.name, displayName: printer.displayName || printer.name }))
+    const standard = await defaultPrinterName()
+    return printers.map((printer) => ({
+      name: printer.name,
+      displayName: printer.displayName || printer.name,
+      isDefault: printer.name === standard
+    }))
   })
 
   ipcMain.handle(IpcChannels.appPrint, async (event, request: unknown): Promise<Result<void>> => {
     const copies = Math.min(99, Math.max(1, Math.round(Number((request as PrintRequest | null)?.copies) || 1)))
     const requested = (request as PrintRequest | null)?.deviceName
     const printers = await event.sender.getPrintersAsync()
-    const deviceName =
-      typeof requested === 'string' && printers.some((printer) => printer.name === requested)
-        ? requested
-        : undefined
+    const deviceName = typeof requested === 'string' && requested !== '' ? requested : undefined
+    // Never send the pages to another printer than the one picked.
+    if (deviceName && !printers.some((printer) => printer.name === deviceName)) return fail('NO_PRINTER')
     return new Promise((done) => {
       // silent skips the Windows dialog, which cannot show a preview for Electron apps.
       event.sender.print(

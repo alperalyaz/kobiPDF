@@ -30,7 +30,9 @@ export function createMainWindow(): BrowserWindow {
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
-      spellcheck: false
+      spellcheck: false,
+      // Pages are drawn on animation frames; printing must go on while the window is minimized.
+      backgroundThrottling: false
     }
   })
 
