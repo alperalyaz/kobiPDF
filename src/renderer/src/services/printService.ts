@@ -30,17 +30,30 @@ export async function renderPrintPages(
   }
 }
 
-/** Puts the chosen pages into `#print-root` so the print stylesheet sends only those. */
-export function mountPrintRoot(pages: PrintPageImage[]): () => void {
+/**
+ * Puts the chosen pages into `#print-root` so the print stylesheet sends only those.
+ * Resolves once every image is decoded, so no page can be printed before its picture is ready.
+ */
+export async function mountPrintRoot(pages: PrintPageImage[]): Promise<() => void> {
   document.getElementById('print-root')?.remove()
   const root = document.createElement('div')
   root.id = 'print-root'
-  for (const page of pages) {
+  const images = pages.map((page) => {
+    const sheet = document.createElement('div')
+    sheet.className = 'print-page'
     const img = document.createElement('img')
     img.src = page.src
     img.alt = ''
-    root.appendChild(img)
-  }
+    sheet.appendChild(img)
+    root.appendChild(sheet)
+    return img
+  })
   document.body.appendChild(root)
+  try {
+    await Promise.all(images.map((img) => img.decode()))
+  } catch (err) {
+    root.remove()
+    throw err
+  }
   return () => root.remove()
 }

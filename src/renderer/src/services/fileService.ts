@@ -246,7 +246,7 @@ export async function print(): Promise<void> {
     })
     if (!choice) return
     const selected = rendered.pages.filter((page) => choice.pages.includes(page.page))
-    unmount = mountPrintRoot(selected)
+    unmount = await mountPrintRoot(selected)
     const result = await window.api.print({ deviceName: choice.deviceName, copies: choice.copies })
     if (!result.ok) reportFailure(result)
   } catch (err) {

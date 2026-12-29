@@ -174,10 +174,22 @@
     display: block;
   }
 
+  /* One sheet per page. An image even a fraction taller than the paper would push out a blank sheet. */
+  #print-root .print-page {
+    height: calc(100vh - 1px);
+    overflow: hidden;
+    break-inside: avoid;
+  }
+
+  #print-root .print-page:not(:last-child) {
+    break-after: page;
+  }
+
   #print-root img {
     display: block;
     width: 100%;
-    page-break-after: always;
-    break-after: page;
+    height: 100%;
+    object-fit: contain;
+    object-position: top;
   }
 }
