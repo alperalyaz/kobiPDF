@@ -3,19 +3,21 @@
 name: kobipdf
 title: kobiPDF
 adopt-info: kobipdf
-summary: Free offline PDF editor - Ücretsiz, çevrimdışı PDF düzenleyici
+summary: Completely free offline PDF editor - Tamamen ücretsiz PDF düzenleyici
 description: |
-  kobiPDF is a free PDF reader and editor, a gift from Hidroteknik to small businesses.
+  **kobiPDF is completely free.** Stop paying steep prices for basic PDF features.
+
+  It is a PDF reader and editor, and a gift from Hidroteknik Software to the IT ecosystem.
 
   Handle everyday PDF work in one app: correct a date in a quotation, sign a contract and add your company stamp, highlight key lines on an invoice, delete pages you don't need, or merge several PDFs into one file.
 
-  - Read: tabs, page thumbnails, bookmarks, search in all open documents
-  - Edit: fix existing text, find and replace, add text and images
-  - Mark up: highlight, underline, strikeout, pen, sticky notes and comments
-  - Sign: draw a signature or place a signature or stamp image
-  - Pages: rotate, delete, reorder, extract, merge and split
-  - New PDF: blank A4, A5 or any custom size
-  - Open password-protected PDFs; the password is kept when you save
+  * Read: tabs, page thumbnails, bookmarks, search in all open documents
+  * Edit: fix existing text, find and replace, add text and images
+  * Mark up: highlight, underline, strikeout, pen, sticky notes and comments
+  * Sign: draw a signature or place a signature or stamp image
+  * Pages: rotate, delete, reorder, extract, merge and split
+  * New PDF: blank A4, A5 or any custom size
+  * Open password-protected PDFs; the password is kept when you save
 
   No ads, no account, no internet: the snap has no network access at all, so your documents stay on your computer. Turkish and English interface. Open source (AGPL-3.0).
 
@@ -23,17 +25,19 @@ description: |
 
   ---
 
-  kobiPDF, Hidroteknik'in KOBİ'lere armağan ettiği ücretsiz bir PDF okuma ve düzenleme programıdır.
+  **kobiPDF tamamen ücretsizdir.** Artık bu basit özellikler için fahiş rakamlar ödemeyin.
+
+  PDF okuma ve düzenleme programı kobiPDF, Hidroteknik Yazılım'ın bilişim ekosistemine armağanıdır.
 
   Günlük işte karşınıza çıkan PDF işlerini tek programla halledin: bir teklifteki tarihi düzeltin, sözleşmeye imzanızı ve kaşenizi koyun, faturanın önemli satırlarını vurgulayın, gereksiz sayfaları silin ya da birkaç PDF'i tek dosyada birleştirin.
 
-  - Okuma: sekmeler, sayfa küçük resimleri, yer imleri, açık tüm belgelerde arama
-  - Düzenleme: mevcut yazıyı düzeltme, bul ve değiştir, metin ve resim ekleme
-  - İşaretleme: vurgulama, altını ve üstünü çizme, kalem, yapışkan not ve yorum
-  - İmza: imza çizme, imza veya kaşe resmi yerleştirme
-  - Sayfalar: döndürme, silme, sıralama, çıkarma, birleştirme ve bölme
-  - Yeni PDF: A4, A5 veya istediğiniz ölçüde boş sayfa
-  - Parolalı PDF açma; kaydederken parola korunur
+  * Okuma: sekmeler, sayfa küçük resimleri, yer imleri, açık tüm belgelerde arama
+  * Düzenleme: mevcut yazıyı düzeltme, bul ve değiştir, metin ve resim ekleme
+  * İşaretleme: vurgulama, altını ve üstünü çizme, kalem, yapışkan not ve yorum
+  * İmza: imza çizme, imza veya kaşe resmi yerleştirme
+  * Sayfalar: döndürme, silme, sıralama, çıkarma, birleştirme ve bölme
+  * Yeni PDF: A4, A5 veya istediğiniz ölçüde boş sayfa
+  * Parolalı PDF açma; kaydederken parola korunur
 
   Reklam yok, hesap yok, internet yok: paketin ağ izni bulunmaz, belgeleriniz bilgisayarınızda kalır. Türkçe ve İngilizce arayüz. Açık kaynak (AGPL-3.0).
 
