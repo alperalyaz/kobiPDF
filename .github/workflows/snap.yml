@@ -80,7 +80,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq xvfb openbox xdotool imagemagick x11-utils poppler-utils qpdf \
             xdg-desktop-portal xdg-desktop-portal-gtk dbus-user-session language-pack-tr fonts-dejavu-core \
-            cups cups-client sway grim libgtk-3-0t64 libnss3 libasound2t64
+            cups cups-client sway xwayland grim libgtk-3-0t64 libnss3 libasound2t64
           sudo locale-gen tr_TR.UTF-8
 
       - name: User session, virtual screen
@@ -96,6 +96,12 @@ jobs:
           sleep 2
           systemctl --user set-environment DISPLAY=:99 LANG=tr_TR.UTF-8
           systemd-run --user --unit=openbox openbox
+          # A desktop session has these running; without them the app falls back to its own dialogs.
+          systemd-run --user --unit=portal-gtk -E DISPLAY=:99 -E XDG_CURRENT_DESKTOP=GNOME /usr/libexec/xdg-desktop-portal-gtk
+          sleep 1
+          systemd-run --user --unit=portal -E DISPLAY=:99 -E XDG_CURRENT_DESKTOP=GNOME /usr/libexec/xdg-desktop-portal
+          sleep 2
+          busctl --user list | grep -i portal
           sleep 1
           mkdir -p ~/Belgeler out && cp input/samples/*.pdf ~/Belgeler/
           tar -C input -xf input/unpacked.tar
@@ -120,6 +126,7 @@ jobs:
 
       - name: Try it (X11)
         run: |
+          export XDG_CURRENT_DESKTOP=GNOME
           export PRINT=1
           if [ '${{ matrix.mode }}' = snap ]; then cmd=(snap run kobipdf); else cmd=(input/linux-unpacked/kobipdf --no-sandbox); fi
           bash scripts/snap/try-linux.sh ${{ matrix.mode }} ~/Belgeler out "${cmd[@]}"
@@ -128,13 +135,13 @@ jobs:
         if: always()
         run: |
           if [ '${{ matrix.mode }}' = snap ]; then cmd=(snap run kobipdf); else cmd=("$PWD/input/linux-unpacked/kobipdf" --no-sandbox); fi
-          pkill -x kobipdf || true; sleep 2
+          pkill -9 -x kobipdf || true; sleep 3; pgrep -a kobipdf || echo 'none running'
           printf 'output HEADLESS-1 resolution 1600x900\n' > sway.conf
           env -u DISPLAY WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway -c sway.conf > out/sway.log 2>&1 &
           sleep 4
           sock=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -1)")
           env -u DISPLAY WAYLAND_DISPLAY="$sock" XDG_SESSION_TYPE=wayland "${cmd[@]}" "$HOME/Belgeler/İrsaliye Notu.pdf" > out/wayland-app.log 2>&1 &
-          sleep 15
+          sleep 25
           WAYLAND_DISPLAY="$sock" grim out/wayland.png
           SWAYSOCK=$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock | head -1) swaymsg -t get_tree | grep -E '"(app_id|name|shell)"' | tee out/wayland-tree.txt
           grep -q kobi out/wayland-tree.txt
@@ -144,7 +151,7 @@ jobs:
         run: |
           sudo journalctl -k --no-pager | grep -i DENIED | grep -i kobipdf > out/denials.txt || true
           sort out/denials.txt | sed -E 's/.*apparmor=/apparmor=/; s/pid=[0-9]+//' | sort | uniq -c | sort -rn | head -40
-          sudo journalctl --user-unit xdg-desktop-portal --no-pager | tail -30 > out/portal.log || true
+          sudo journalctl --no-pager _UID=$(id -u) | grep -i portal | tail -30 > out/portal.log || true
           ls -la ~/Belgeler /tmp/*.out > out/files.txt 2>&1 || true
           cat out/*results.txt
 

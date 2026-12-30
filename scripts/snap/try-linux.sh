@@ -31,11 +31,11 @@ xprop -id "$win" WM_CLASS _GTK_APPLICATION_ID _NET_WM_NAME >> "$results" 2>&1
 shot opened
 
 # Add Text, then type Turkish letters on the page.
-click 445 137
-click 960 850
+click 517 137
+click 1300 640
 write 'Türkçe deneme: ğüşıöç ĞÜŞİÖÇ'
 shot text-typed
-click 1300 860
+click 640 740
 shot text-placed
 key ctrl+s 4
 shot saved
@@ -70,6 +70,12 @@ shot open-done
 sleep 6
 shot second-instance
 check "still one window" test "$(xdotool search --onlyvisible --name kobiPDF | wc -l)" = 1
+
+# A PDF outside the home folder: the snap may not read it, and has to say so.
+cp "$note" /tmp/disarida.pdf
+"${app[@]}" /tmp/disarida.pdf >> "$out/$label-app.log" 2>&1 &
+sleep 5
+shot outside-home
 
 if [ "${PRINT:-}" = 1 ]; then
   key ctrl+p 6

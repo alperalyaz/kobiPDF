@@ -11,5 +11,5 @@ Terminal=false
 Categories=Office;Viewer;
 MimeType=application/pdf;
 Keywords=pdf;editor;signature;merge;imza;kaşe;birleştir;
-StartupWMClass=kobiPDF
+StartupWMClass=kobipdf_kobipdf
 StartupNotify=true

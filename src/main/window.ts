@@ -36,10 +36,23 @@ export function createMainWindow(): BrowserWindow {
     }
   })
 
-  win.once('ready-to-show', () => {
+  let revealed = false
+  const reveal = (): void => {
+    if (revealed || win.isDestroyed()) return
+    revealed = true
     win.maximize()
     win.show()
-  })
+  }
+  win.once('ready-to-show', reveal)
+  // Under Wayland a hidden window may never get its first frame, so that event may never come.
+  if (process.platform === 'linux') {
+    win.webContents.once('did-finish-load', () =>
+      setTimeout(() => {
+        if (!revealed) console.warn('Window shown without ready-to-show')
+        reveal()
+      }, 1000)
+    )
+  }
 
   // External links never open inside the app window.
   win.webContents.setWindowOpenHandler(({ url }) => {

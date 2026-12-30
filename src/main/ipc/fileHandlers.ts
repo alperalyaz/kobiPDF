@@ -112,10 +112,22 @@ async function showOpen(
   options: Electron.OpenDialogOptions
 ): Promise<string[]> {
   const win = BrowserWindow.fromWebContents(sender)
+  const withFolder = { defaultPath: dialogFolder() ?? undefined, ...options }
   const { canceled, filePaths } = win
-    ? await dialog.showOpenDialog(win, options)
-    : await dialog.showOpenDialog(options)
+    ? await dialog.showOpenDialog(win, withFolder)
+    : await dialog.showOpenDialog(withFolder)
   return canceled ? [] : filePaths
+}
+
+/**
+ * Folder a file dialog starts in, or null to leave it to the system. Inside a snap the system's answer is
+ * the snap's own hidden folder, where users would not find their files again.
+ */
+function dialogFolder(): string | null {
+  const home = process.env['SNAP_REAL_HOME']
+  if (process.platform !== 'linux' || !process.env['SNAP'] || !home) return null
+  const recent = recentPaths().find((path) => path.startsWith(`${home}/`) && !path.startsWith(`${home}/snap/`))
+  return recent ? dirname(recent) : home
 }
 
 /**
@@ -126,7 +138,8 @@ async function showOpen(
  */
 async function showSave(sender: Electron.WebContents, suggestedName: string): Promise<string | null> {
   const win = BrowserWindow.fromWebContents(sender)
-  let defaultPath = suggestedName
+  const folder = dialogFolder()
+  let defaultPath = folder ? join(folder, basename(suggestedName)) : suggestedName
   for (;;) {
     const options: Electron.SaveDialogOptions = { defaultPath, filters: PDF_FILTER }
     const { canceled, filePath } = win
