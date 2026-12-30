@@ -73,6 +73,15 @@ sleep 6
 shot second-instance
 check "still one window" test "$(xdotool search --onlyvisible --name kobiPDF | wc -l)" = 1
 
+# The way a file manager opens a PDF: through the installed desktop entry.
+desktop=/var/lib/snapd/desktop/applications/kobipdf_kobipdf.desktop
+if [ -f "$desktop" ]; then
+  cp "$note" "$docs/Çift Tıklama.pdf"
+  gio launch "$desktop" "$docs/Çift Tıklama.pdf" >> "$out/$label-app.log" 2>&1 &
+  sleep 6
+  shot desktop-entry
+fi
+
 # A PDF outside the home folder: the snap may not read it, and has to say so.
 cp "$note" /tmp/disarida.pdf
 "${app[@]}" /tmp/disarida.pdf >> "$out/$label-app.log" 2>&1 &
@@ -83,7 +92,7 @@ key ctrl+o 4
 write /tmp/disarida.pdf
 key Return 5
 shot outside-home-dialog
-click 517 137
+# Add Text is still the active tool.
 click 1300 640
 write 'EK SATIR'
 click 640 900

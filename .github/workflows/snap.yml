@@ -5,6 +5,7 @@ name: Snap package
 on:
   push:
     branches: ['bekleyen/snap*']
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
 permissions:
@@ -48,6 +49,13 @@ jobs:
           name: kobipdf-snap
           path: kobipdf.snap
           if-no-files-found: error
+
+      # The checks the store runs on an upload; nothing is sent anywhere.
+      - name: Store review checks
+        run: |
+          sudo snap install review-tools
+          mkdir -p ~/snap/review-tools/common && cp kobipdf.snap ~/snap/review-tools/common/
+          review-tools.snap-review ~/snap/review-tools/common/kobipdf.snap
 
       - uses: actions/upload-artifact@v4
         with:
