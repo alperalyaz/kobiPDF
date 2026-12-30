@@ -89,7 +89,18 @@ async function readPdf(path: string): Promise<Result<OpenedFile>> {
 async function openPdf(path: string): Promise<Result<OpenedFile>> {
   const result = await readPdf(path)
   if (result.ok) rememberFile(path)
+  else if ((result.code === 'ENOENT' || result.code === 'EACCES') && outsideSnap(path)) return { ...result, code: 'SANDBOX' }
   return result
+}
+
+/**
+ * Whether a snap has no direct access to this path: only the visible files of the home folder are open to
+ * it, plus whatever is picked in the desktop's own file dialog (/run/user/.../doc).
+ */
+function outsideSnap(path: string): boolean {
+  const home = process.env['SNAP_REAL_HOME']
+  if (process.platform !== 'linux' || !process.env['SNAP'] || !home) return false
+  return !path.startsWith('/run/user/') && (!path.startsWith(`${home}/`) || path.startsWith(`${home}/.`))
 }
 
 async function writePdf(path: string, data: Uint8Array): Promise<Result<SavedFile>> {

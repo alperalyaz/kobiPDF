@@ -407,6 +407,7 @@
   "errors": {
     "EACCES": "Erişim reddedildi. Dosya salt okunur olabilir veya başka bir program tarafından kullanılıyor olabilir.",
     "ENOENT": "Dosya bulunamadı. Taşınmış veya silinmiş olabilir.",
+    "SANDBOX": "kobiPDF bu klasöre doğrudan ulaşamıyor. Dosyayı Dosya > Aç ile seçin.",
     "CORRUPT": "Bu dosya hasarlı veya geçerli bir PDF belgesi değil.",
     "PASSWORD": "Bu PDF parola korumalı ve açılamadı.",
     "NOT_ALLOWED": "Bu dosyaya erişim izni verilmedi.",

@@ -49,6 +49,8 @@ export type FileErrorCode =
   | 'CANCELLED'
   | 'EACCES'
   | 'ENOENT'
+  /** Snap: the file is in a folder the package may only reach through the file dialog. */
+  | 'SANDBOX'
   | 'CORRUPT'
   | 'NOT_ALLOWED'
   | 'UNSUPPORTED_IMAGE'

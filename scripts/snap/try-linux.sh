@@ -15,7 +15,9 @@ n=0
 shot() { n=$((n + 1)); import -window root "$out/$label-$(printf %02d $n)-$1.png"; }
 key() { xdotool key --clearmodifiers "$1"; sleep "${2:-1}"; }
 click() { xdotool mousemove "$1" "$2"; sleep 0.3; xdotool click 1; sleep "${3:-1}"; }
-write() { xdotool type --delay 60 "$1"; sleep 1; }
+# Turkish keyboard, so that xdotool finds every letter on a real key.
+setxkbmap tr
+write() { xdotool type --delay 90 "$1"; sleep 1; }
 running() { pgrep -f "$1" > /dev/null; }
 has_text() { pdftotext -layout "$1" - 2>/dev/null | grep -qF -- "$2"; }
 
@@ -76,10 +78,36 @@ cp "$note" /tmp/disarida.pdf
 "${app[@]}" /tmp/disarida.pdf >> "$out/$label-app.log" 2>&1 &
 sleep 5
 shot outside-home
+# Picked in the desktop's file dialog, the same file opens and can be saved.
+key ctrl+o 4
+write /tmp/disarida.pdf
+key Return 5
+shot outside-home-dialog
+click 517 137
+click 1300 640
+write 'EK SATIR'
+click 640 900
+key ctrl+s 4
+shot outside-home-saved
+check "file outside home: opens from the dialog and saves" has_text /tmp/disarida.pdf 'EK SATIR'
 
 if [ "${PRINT:-}" = 1 ]; then
   key ctrl+p 6
   shot print-dialog
+  click 650 248
+  shot print-list
+  write SinamaYazici
+  key Return
+  shot print-chosen
+  click 1332 898 12
+  shot print-sent
+  sleep 10
+  printed=$(find "$HOME/spool" -type f -size +0 | head -1)
+  check "print: the job reached the printer" test -n "$printed"
+  if [ -n "$printed" ]; then
+    file "$printed"; pdfinfo "$printed" | grep -E 'Pages|Page size' | tee -a "$results"
+    pdftoppm -r 60 -png "$printed" "$out/$label-printed"
+  fi
 fi
 key ctrl+q 1
 xdotool search --onlyvisible --name kobiPDF windowclose; sleep 2

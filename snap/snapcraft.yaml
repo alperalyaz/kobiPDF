@@ -51,6 +51,9 @@ apps:
     command: app/kobipdf --no-sandbox
     # Adds desktop, desktop-legacy, gsettings, opengl, wayland and x11: window, theme, file dialogs.
     extensions: [gnome]
+    environment:
+      # Where snapd puts the printing service's socket for the cups plug.
+      CUPS_SERVER: /var/cups/cups.sock
     plugs:
       - home # PDFs given by a double click or the recent files list
       - browser-support # shared memory for Electron (Chromium)

@@ -407,6 +407,7 @@
   "errors": {
     "EACCES": "Permission denied. The file may be read-only or in use by another program.",
     "ENOENT": "The file could not be found. It may have been moved or deleted.",
+    "SANDBOX": "kobiPDF cannot reach this folder directly. Pick the file with File > Open.",
     "CORRUPT": "This file is damaged or is not a valid PDF document.",
     "PASSWORD": "This PDF is password protected and could not be opened.",
     "NOT_ALLOWED": "Access to this file was not granted.",

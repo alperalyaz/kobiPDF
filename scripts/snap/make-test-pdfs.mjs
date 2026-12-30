@@ -11,6 +11,54 @@ const navy = rgb(0.12, 0.16, 0.27)
 const grey = rgb(0.4, 0.42, 0.48)
 const white = rgb(1, 1, 1)
 
+/** English wording for the English store pictures; empty while the Turkish documents are drawn. */
+const ENGLISH = {
+  "FİYAT TEKLİFİ": "QUOTATION",
+  "Teklif no": "Quote no",
+  "Tarih": "Date",
+  "30.12.2026": "30 Dec 2026",
+  "Geçerlilik": "Valid for",
+  "30 gün": "30 days",
+  "Müşteri": "Customer",
+  "Mavi Deniz Gıda A.Ş.": "Blue Sea Foods Ltd.",
+  "İlgili": "Attention",
+  "Satın Alma Birimi": "Purchasing Department",
+  "Sayın yetkili,": "Dear customer,",
+  "Talebiniz üzerine hazırladığımız hidrolik ünite teklifimiz aşağıda bilginize sunulmuştur.": "Please find below our quotation for the hydraulic unit you requested.",
+  "Fiyatlara KDV dahil değildir. Teslim süresi sipariş onayından itibaren 3 haftadır.": "Prices exclude VAT. Delivery takes 3 weeks from order confirmation.",
+  "Açıklama": "Description",
+  "Adet": "Qty",
+  "Birim fiyat (TL)": "Unit price (EUR)",
+  "Hidrolik silindir Ø80 x 400": "Hydraulic cylinder Ø80 x 400",
+  "Hidrolik pompa 25 cc": "Hydraulic pump 25 cc",
+  "Yön kontrol valfi 4/3": "Directional valve 4/3",
+  "Basınç şalteri 0–250 bar": "Pressure switch 0–250 bar",
+  "Hortum seti (montajlı)": "Hose set (assembled)",
+  "Yağ tankı 60 L": "Oil tank 60 L",
+  "Montaj ve devreye alma": "Installation and start-up",
+  "Ara toplam": "Subtotal",
+  "KDV %20": "VAT 20%",
+  "GENEL TOPLAM": "TOTAL",
+  "75.150,00 TL": "75.150,00 EUR",
+  "Saygılarımızla,": "Kind regards,",
+  "Satış Müdürü": "Sales Manager",
+  "Sayfa 1 / 2": "Page 1 / 2",
+  "Sayfa 2 / 2": "Page 2 / 2",
+  "TEKNİK ŞARTLAR": "TECHNICAL TERMS",
+  "1. Çalışma basıncı": "1. Working pressure",
+  "Ünite en çok 210 bar basınçta çalışacak şekilde tasarlanmıştır.": "The unit is designed to work at up to 210 bar.",
+  "2. Hidrolik yağ": "2. Hydraulic oil",
+  "ISO VG 46 sınıfı mineral yağ kullanılmalıdır.": "Use ISO VG 46 mineral oil.",
+  "3. Garanti": "3. Warranty",
+  "Ürünler teslim tarihinden itibaren 24 ay garantilidir.": "Products are under warranty for 24 months from delivery.",
+  "4. Ödeme": "4. Payment",
+  "Siparişte %40, teslimde %60.": "40% with the order, 60% on delivery.",
+  "ÖRNEK MAKİNA": "SAMPLE MACHINERY",
+  "Hidrolik sistemler ve yedek parça": "Hydraulic systems and spare parts"
+}
+let english = false
+const say = (s) => (english && ENGLISH[s]) || s
+
 async function create() {
   const doc = await PDFDocument.create()
   doc.registerFontkit(fontkit)
@@ -21,16 +69,17 @@ async function create() {
 
 function sheet({ doc, plain, bold }, heading) {
   const page = doc.addPage([595, 842])
-  const text = (s, x, y, size = 9, font = plain, color = navy) => page.drawText(s, { x, y, size, font, color })
-  const right = (s, x, y, size = 9, font = plain) => text(s, x - font.widthOfTextAtSize(s, size), y, size, font)
+  const text = (s, x, y, size = 9, font = plain, color = navy) => page.drawText(say(s), { x, y, size, font, color })
+  const right = (s, x, y, size = 9, font = plain) => text(s, x - font.widthOfTextAtSize(say(s), size), y, size, font)
   page.drawRectangle({ x: 0, y: 762, width: 595, height: 80, color: navy })
   text('ÖRNEK MAKİNA', 50, 800, 18, bold, white)
   text('Hidrolik sistemler ve yedek parça', 50, 782, 9, plain, white)
-  text(heading, 545 - bold.widthOfTextAtSize(heading, 13), 797, 13, bold, white)
+  text(heading, 545 - bold.widthOfTextAtSize(say(heading), 13), 797, 13, bold, white)
   return { page, text, right }
 }
 
-const quote = await create()
+async function quotation() {
+  const quote = await create()
 {
   const { page, text, right } = sheet(quote, 'FİYAT TEKLİFİ')
   const facts = [['Teklif no', 'TKL-2026-0142'], ['Tarih', '30.12.2026'], ['Geçerlilik', '30 gün'], ['Müşteri', 'Mavi Deniz Gıda A.Ş.'], ['İlgili', 'Satın Alma Birimi']]
@@ -63,9 +112,22 @@ const quote = await create()
   right('Sayfa 2 / 2', 545, 40, 8)
 }
 
+  return quote.doc.save()
+}
+
+const turkish = await quotation()
+english = true
+const translated = await quotation()
+english = false
+
 const note = await create()
 sheet(note, 'İRSALİYE NOTU').text('Öğütücü şanzımanı değiştirildi. ğüşıöç ĞÜŞİÖÇ', 50, 700, 11)
 
 await mkdir(out, { recursive: true })
-await writeFile(join(out, 'Fiyat Teklifi - Şubat Ğüİıöç.pdf'), await quote.doc.save())
+await writeFile(join(out, 'Fiyat Teklifi - Şubat Ğüİıöç.pdf'), turkish)
 await writeFile(join(out, 'İrsaliye Notu.pdf'), await note.doc.save())
+
+// For the store pictures.
+await mkdir(join(out, 'm'), { recursive: true })
+await writeFile(join(out, 'm', 'Fiyat-Teklifi.pdf'), turkish)
+await writeFile(join(out, 'm', 'Quotation.pdf'), translated)
