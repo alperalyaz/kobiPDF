@@ -1,0 +1,77 @@
+# Snap Store package. Snapcraft only wraps the program that `npm run dist:linux` leaves in
+# release/linux/linux-unpacked, so run that first. See docs/snap/README.md.
+name: kobipdf
+title: kobiPDF
+adopt-info: kobipdf
+summary: Free offline PDF editor - Ücretsiz, çevrimdışı PDF düzenleyici
+description: |
+  kobiPDF is a free PDF reader and editor, a gift from Hidroteknik to small businesses.
+
+  - Read: tabs, page thumbnails, bookmarks, search in all open documents
+  - Edit: fix existing text, find and replace, add text and images
+  - Mark up: highlight, underline, strikeout, pen, sticky notes and comments
+  - Sign: draw a signature or place a signature or stamp image
+  - Pages: rotate, delete, reorder, extract, merge and split
+  - Open password-protected PDFs; the password is kept when you save
+
+  No ads, no account, no internet: the snap has no network access at all, so your
+  documents stay on your computer. Turkish and English interface. Open source (AGPL-3.0).
+
+  ---
+
+  kobiPDF, Hidroteknik'in KOBİ'lere armağan ettiği ücretsiz bir PDF okuma ve düzenleme
+  programıdır.
+
+  - Okuma: sekmeler, sayfa küçük resimleri, yer imleri, açık tüm belgelerde arama
+  - Düzenleme: mevcut yazıyı düzeltme, bul ve değiştir, metin ve resim ekleme
+  - İşaretleme: vurgulama, altını ve üstünü çizme, kalem, yapışkan not ve yorum
+  - İmza: imza çizme, imza veya kaşe resmi yerleştirme
+  - Sayfalar: döndürme, silme, sıralama, çıkarma, birleştirme ve bölme
+  - Parolalı PDF açma; kaydederken parola korunur
+
+  Reklam yok, hesap yok, internet yok: paketin ağ izni bulunmaz, belgeleriniz
+  bilgisayarınızda kalır. Türkçe ve İngilizce arayüz. Açık kaynak (AGPL-3.0).
+license: AGPL-3.0-only
+website: https://www.hidroteknik.si
+source-code: https://github.com/alperalyaz/kobiPDF
+issues: https://github.com/alperalyaz/kobiPDF/issues
+contact: software@hidroteknik.com.tr
+
+base: core24
+grade: stable
+confinement: strict
+compression: lzo
+platforms:
+  amd64:
+
+apps:
+  kobipdf:
+    # Chromium's own sandbox needs browser-support with allow-sandbox: true, which the store gives
+    # only to selected publishers. The snap's confinement stays on in either case.
+    command: app/kobipdf --no-sandbox
+    # Adds desktop, desktop-legacy, gsettings, opengl, wayland and x11: window, theme, file dialogs.
+    extensions: [gnome]
+    plugs:
+      - home # PDFs given by a double click or the recent files list
+      - browser-support # shared memory for Electron (Chromium)
+      - cups # printing
+
+plugs:
+  browser-support:
+    allow-sandbox: false
+
+parts:
+  kobipdf:
+    plugin: nil
+    source: release/linux/linux-unpacked
+    stage-packages:
+      - libnss3
+      - libnspr4
+      - libasound2t64
+    override-build: |
+      mkdir -p "$CRAFT_PART_INSTALL/app"
+      cp -a . "$CRAFT_PART_INSTALL/app/"
+      # The setuid helper cannot work inside a snap.
+      rm -f "$CRAFT_PART_INSTALL/app/chrome-sandbox"
+      install -Dm644 "$CRAFT_PROJECT_DIR/LICENSE" "$CRAFT_PART_INSTALL/usr/share/doc/kobipdf/LICENSE"
+      craftctl set version="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$CRAFT_PROJECT_DIR/package.json")"

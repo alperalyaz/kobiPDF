@@ -74,7 +74,8 @@
       },
       "default": {
         "q": "PDF dosyalarını çift tıklayınca kobiPDF'te nasıl açarım?",
-        "a": "Bir PDF dosyasına sağ tıklayın, Birlikte aç > Başka bir uygulama seç'e gidin, kobiPDF'i seçin ve \"Her zaman bu uygulamayı kullan\" kutusunu işaretleyin. Windows, programların kendini sormadan varsayılan yapmasına izin vermez."
+        "a": "Bir PDF dosyasına sağ tıklayın, Birlikte aç > Başka bir uygulama seç'e gidin, kobiPDF'i seçin ve \"Her zaman bu uygulamayı kullan\" kutusunu işaretleyin. Windows, programların kendini sormadan varsayılan yapmasına izin vermez.",
+        "aLinux": "Dosya yöneticisinde bir PDF'e sağ tıklayın, Birlikte Aç (ya da Özellikler > Birlikte Aç) bölümünden kobiPDF'i seçin ve varsayılan yapın."
       },
       "scanned": {
         "q": "Taranmış bir sayfadaki yazıyı neden düzenleyemiyorum?",
@@ -352,7 +353,8 @@
       "current": "Geçerli sayfa",
       "range": "Sayfa aralığı",
       "print": "Yazdır",
-      "noPrinter": "Yazıcı bulunamadı. Varsayılan yazıcı kullanılacak."
+      "noPrinter": "Yazıcı bulunamadı. Varsayılan yazıcı kullanılacak.",
+      "choosePrinter": "Yazıcı seçin"
     },
     "signature": {
       "title": "İmza ve kaşe",

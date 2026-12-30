@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=kobiPDF
+GenericName=PDF Editor
+GenericName[tr]=PDF Düzenleyici
+Comment=Read, edit and sign PDF files
+Comment[tr]=PDF dosyalarını okuyun, düzenleyin ve imzalayın
+Exec=kobipdf %f
+Icon=${SNAP}/meta/gui/icon.png
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/pdf;
+Keywords=pdf;editor;signature;merge;imza;kaşe;birleştir;
+StartupWMClass=kobiPDF
+StartupNotify=true

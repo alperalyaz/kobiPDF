@@ -1,13 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { app } from 'electron'
+import { pathKey } from './pathKey'
 
 const MAX_RECENT = 12
 
 let paths: string[] | null = null
 
 const storePath = (): string => join(app.getPath('userData'), 'recent-files.json')
-const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
+const same = (a: string, b: string): boolean => pathKey(a) === pathKey(b)
 
 /** Paths of recently opened or saved PDFs, newest first. A damaged list counts as empty. */
 export function recentPaths(): string[] {

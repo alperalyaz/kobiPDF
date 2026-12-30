@@ -273,7 +273,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }): JSX.Element {
               {FAQ_ITEMS.map((item) => (
                 <div key={item}>
                   <p className="font-semibold">{tx(`about.faq.${item}.q`)}</p>
-                  <p className="text-ink-muted">{tx(`about.faq.${item}.a`)}</p>
+                  <p className="text-ink-muted">{tx(`about.faq.${item}.${item === 'default' && window.api.platform === 'linux' ? 'aLinux' : 'a'}`)}</p>
                 </div>
               ))}
             </div>

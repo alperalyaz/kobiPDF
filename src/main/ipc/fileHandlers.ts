@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { access, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 
 /**
@@ -12,6 +12,7 @@ function displayName(path: string): string {
 }
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { defaultPrinterName } from '../defaultPrinter'
+import { pathKey } from '../pathKey'
 import { forgetFile, isRecent, recentPaths, rememberFile } from '../recentFiles'
 import {
   EDIT_COMMANDS,
@@ -36,18 +37,18 @@ const approvedDirs = new Set<string>()
 
 export function approvePath(path: string): string {
   const normalized = resolve(path)
-  approvedPaths.add(normalized.toLowerCase())
+  approvedPaths.add(pathKey(normalized))
   return normalized
 }
 
 function approveDirectory(dir: string): string {
   const normalized = resolve(dir)
-  approvedDirs.add(normalized.toLowerCase())
+  approvedDirs.add(pathKey(normalized))
   return normalized
 }
 
 function isApproved(path: string): boolean {
-  return approvedPaths.has(resolve(path).toLowerCase())
+  return approvedPaths.has(pathKey(path))
 }
 
 function toErrorCode(err: unknown): FileErrorCode {
@@ -115,6 +116,36 @@ async function showOpen(
     ? await dialog.showOpenDialog(win, options)
     : await dialog.showOpenDialog(options)
   return canceled ? [] : filePaths
+}
+
+/**
+ * Path picked in the save dialog, or null. Linux dialogs do not add ".pdf" to a typed name, and a file
+ * without it would not open again. The name is completed when that is safe; otherwise the dialog comes
+ * back with the full name, because the user has to confirm replacing a file, and the desktop portal
+ * (/run/user/.../doc) only lets the app write the exact name that was picked.
+ */
+async function showSave(sender: Electron.WebContents, suggestedName: string): Promise<string | null> {
+  const win = BrowserWindow.fromWebContents(sender)
+  let defaultPath = suggestedName
+  for (;;) {
+    const options: Electron.SaveDialogOptions = { defaultPath, filters: PDF_FILTER }
+    const { canceled, filePath } = win
+      ? await dialog.showSaveDialog(win, options)
+      : await dialog.showSaveDialog(options)
+    if (canceled || !filePath) return null
+    if (process.platform !== 'linux' || /\.pdf$/i.test(filePath)) return filePath
+    const completed = `${filePath}.pdf`
+    const viaPortal = /^\/run\/(user|flatpak)\//.test(filePath)
+    if (!viaPortal && !(await exists(completed))) return completed
+    defaultPath = viaPortal ? basename(completed) : completed
+  }
+}
+
+function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false
+  )
 }
 
 const PDF_FILTER = [{ name: 'PDF', extensions: ['pdf'] }]
@@ -192,7 +223,7 @@ export function registerFileHandlers(): void {
   ipcMain.handle(
     IpcChannels.fileWriteInDir,
     async (_event, dir: unknown, fileName: unknown, data: unknown): Promise<Result<SavedFile>> => {
-      if (typeof dir !== 'string' || !approvedDirs.has(resolve(dir).toLowerCase())) {
+      if (typeof dir !== 'string' || !approvedDirs.has(pathKey(dir))) {
         return fail('NOT_ALLOWED')
       }
       // Only a plain file name inside the chosen folder; no path components.
@@ -223,15 +254,8 @@ export function registerFileHandlers(): void {
     IpcChannels.fileSaveAs,
     async (event, data: unknown, suggestedName: unknown): Promise<Result<SavedFile>> => {
       if (!(data instanceof Uint8Array)) return fail('UNKNOWN')
-      const win = BrowserWindow.fromWebContents(event.sender)
-      const options: Electron.SaveDialogOptions = {
-        defaultPath: typeof suggestedName === 'string' ? suggestedName : 'document.pdf',
-        filters: [{ name: 'PDF', extensions: ['pdf'] }]
-      }
-      const { canceled, filePath } = win
-        ? await dialog.showSaveDialog(win, options)
-        : await dialog.showSaveDialog(options)
-      if (canceled || !filePath) return fail('CANCELLED')
+      const filePath = await showSave(event.sender, typeof suggestedName === 'string' ? suggestedName : 'document.pdf')
+      if (!filePath) return fail('CANCELLED')
       const result = await writePdf(approvePath(filePath), data)
       if (result.ok) rememberFile(result.value.path)
       return result

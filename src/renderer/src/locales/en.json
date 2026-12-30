@@ -74,7 +74,8 @@
       },
       "default": {
         "q": "How do I open PDFs in kobiPDF by double-clicking?",
-        "a": "Right-click a PDF, choose Open with > Choose another app, pick kobiPDF and tick \"Always use this app\". Windows doesn't let programs make themselves the default without asking."
+        "a": "Right-click a PDF, choose Open with > Choose another app, pick kobiPDF and tick \"Always use this app\". Windows doesn't let programs make themselves the default without asking.",
+        "aLinux": "In your file manager, right-click a PDF, go to Open With (or Properties > Open With), pick kobiPDF and make it the default."
       },
       "scanned": {
         "q": "Why can't I edit the text on a scanned page?",
@@ -352,7 +353,8 @@
       "current": "Current page",
       "range": "Page range",
       "print": "Print",
-      "noPrinter": "No printer found. The default printer will be used."
+      "noPrinter": "No printer found. The default printer will be used.",
+      "choosePrinter": "Choose a printer"
     },
     "signature": {
       "title": "Signature and stamp",

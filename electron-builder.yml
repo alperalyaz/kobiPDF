@@ -70,6 +70,13 @@ appx:
 # Adds the PDF thumbnail handler to the Store package manifest.
 appxManifestCreated: scripts/appx-thumbnails.cjs
 
+# Unpacked program for the snap (snap/snapcraft.yaml); Linux has no other package.
+linux:
+  executableName: kobipdf
+  icon: build/icon.png
+  category: Office
+  target: dir
+
 mac:
   # electron-builder generates icon.icns from the 1024px PNG.
   icon: build/icon.png

@@ -1,0 +1,155 @@
+# Builds the snap and tries it on Ubuntu. Never uploads to the Snap Store: there is no store login
+# here, the .snap is only kept as a workflow artifact.
+name: Snap package
+
+on:
+  push:
+    branches: ['bekleyen/snap*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # npm ci does not always fetch Electron's own program (see windows-store.yml).
+      - run: node node_modules/electron/install.js
+
+      - run: npm run check:fonts
+
+      - run: npm run dist:linux
+
+      - name: Sample documents
+        run: node scripts/snap/make-test-pdfs.mjs samples
+
+      - uses: snapcore/action-build@v1
+        id: snapcraft
+
+      - run: mv "${{ steps.snapcraft.outputs.snap }}" kobipdf.snap && tar -C release/linux -cf unpacked.tar linux-unpacked
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kobipdf-snap
+          path: kobipdf.snap
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-input
+          path: |
+            unpacked.tar
+            samples
+          retention-days: 3
+
+  try:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [plain, snap]
+    env:
+      DISPLAY: ':99'
+      LANG: tr_TR.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: test-input, path: input }
+      - uses: actions/download-artifact@v4
+        with: { name: kobipdf-snap }
+
+      - name: Desktop tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb openbox xdotool imagemagick x11-utils poppler-utils qpdf \
+            xdg-desktop-portal xdg-desktop-portal-gtk dbus-user-session language-pack-tr fonts-dejavu-core \
+            cups cups-client sway grim libgtk-3-0t64 libnss3 libasound2t64
+          sudo locale-gen tr_TR.UTF-8
+
+      - name: User session, virtual screen
+        run: |
+          sudo loginctl enable-linger "$USER"
+          sleep 3
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
+          export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus
+          mkdir -p ~/.config/xdg-desktop-portal
+          printf '[preferred]\ndefault=gtk\n' > ~/.config/xdg-desktop-portal/portals.conf
+          systemd-run --user --unit=xvfb Xvfb :99 -screen 0 1920x1080x24
+          sleep 2
+          systemctl --user set-environment DISPLAY=:99 LANG=tr_TR.UTF-8
+          systemd-run --user --unit=openbox openbox
+          sleep 1
+          mkdir -p ~/Belgeler out && cp input/samples/*.pdf ~/Belgeler/
+          tar -C input -xf input/unpacked.tar
+
+      - name: Printers
+        run: |
+          echo 'FileDevice Yes' | sudo tee -a /etc/cups/cups-files.conf
+          sudo systemctl restart cups; sleep 2
+          sudo lpadmin -p BirinciYazici -E -v file:/tmp/birinci.out -m raw || true
+          sudo lpadmin -p IkinciYazici -E -v file:/tmp/ikinci.out -m raw || true
+          lpstat -p || true
+
+      - name: Install the snap
+        if: matrix.mode == 'snap'
+        run: |
+          sudo snap install --dangerous ./kobipdf.snap
+          sudo snap install cups || true
+          sudo snap connect kobipdf:cups cups:cups || true
+          { snap list; snap connections kobipdf; } | tee out/snap-connections.txt
+          cat /var/lib/snapd/desktop/applications/kobipdf_kobipdf.desktop | tee out/snap-desktop.txt
+          sleep 10
+
+      - name: Try it (X11)
+        run: |
+          export PRINT=1
+          if [ '${{ matrix.mode }}' = snap ]; then cmd=(snap run kobipdf); else cmd=(input/linux-unpacked/kobipdf --no-sandbox); fi
+          bash scripts/snap/try-linux.sh ${{ matrix.mode }} ~/Belgeler out "${cmd[@]}"
+
+      - name: Try it (Wayland)
+        if: always()
+        run: |
+          if [ '${{ matrix.mode }}' = snap ]; then cmd=(snap run kobipdf); else cmd=("$PWD/input/linux-unpacked/kobipdf" --no-sandbox); fi
+          pkill -x kobipdf || true; sleep 2
+          printf 'output HEADLESS-1 resolution 1600x900\n' > sway.conf
+          env -u DISPLAY WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway -c sway.conf > out/sway.log 2>&1 &
+          sleep 4
+          sock=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -1)")
+          env -u DISPLAY WAYLAND_DISPLAY="$sock" XDG_SESSION_TYPE=wayland "${cmd[@]}" "$HOME/Belgeler/İrsaliye Notu.pdf" > out/wayland-app.log 2>&1 &
+          sleep 15
+          WAYLAND_DISPLAY="$sock" grim out/wayland.png
+          SWAYSOCK=$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock | head -1) swaymsg -t get_tree | grep -E '"(app_id|name|shell)"' | tee out/wayland-tree.txt
+          grep -q kobi out/wayland-tree.txt
+
+      - name: Denials and logs
+        if: always()
+        run: |
+          sudo journalctl -k --no-pager | grep -i DENIED | grep -i kobipdf > out/denials.txt || true
+          sort out/denials.txt | sed -E 's/.*apparmor=/apparmor=/; s/pid=[0-9]+//' | sort | uniq -c | sort -rn | head -40
+          sudo journalctl --user-unit xdg-desktop-portal --no-pager | tail -30 > out/portal.log || true
+          ls -la ~/Belgeler /tmp/*.out > out/files.txt 2>&1 || true
+          cat out/*results.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: try-${{ matrix.mode }}
+          path: out

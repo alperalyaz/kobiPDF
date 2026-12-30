@@ -7,10 +7,12 @@ type PrintSpec = Extract<DialogSpec, { type: 'print' }>
 
 const LAST_PRINTER_KEY = 'kobipdf.lastPrinter'
 
-/** The printer used last time if it is still installed, otherwise the Windows default. */
+/**
+ * The printer used last time if it is still installed, otherwise the default one. The default is only
+ * known on Windows; on Linux nothing is preselected, so pages never go to a printer nobody picked. */
 function initialPrinter(printers: PrintSpec['printers']): string {
   const last = localStorage.getItem(LAST_PRINTER_KEY)
-  const pick = printers.find((p) => p.name === last) ?? printers.find((p) => p.isDefault) ?? printers[0]
+  const pick = printers.find((p) => p.name === last) ?? printers.find((p) => p.isDefault) ?? (window.api.platform === 'linux' && printers.length > 1 ? undefined : printers[0])
   return pick?.name ?? ''
 }
 
@@ -30,8 +32,10 @@ export function PrintDialog({ spec }: { spec: PrintSpec }): JSX.Element {
   const visible = spec.previews.filter((page) => pages.includes(page.page))
   const copyCount = Math.min(99, Math.max(1, Number.parseInt(copies, 10) || 1))
 
+  const ready = pages.length > 0 && (deviceName !== '' || spec.printers.length === 0)
+
   const submit = (): void => {
-    if (pages.length === 0) return
+    if (!ready) return
     if (deviceName) localStorage.setItem(LAST_PRINTER_KEY, deviceName)
     closeDialog({
       deviceName: deviceName || undefined,
@@ -48,7 +52,7 @@ export function PrintDialog({ spec }: { spec: PrintSpec }): JSX.Element {
       footer={
         <>
           <DialogButton onClick={() => closeDialog(null)}>{t('common.cancel')}</DialogButton>
-          <DialogButton variant="primary" disabled={pages.length === 0} onClick={submit}>
+          <DialogButton variant="primary" disabled={!ready} onClick={submit}>
             {t('dialogs.print.print')}
           </DialogButton>
         </>
@@ -64,6 +68,11 @@ export function PrintDialog({ spec }: { spec: PrintSpec }): JSX.Element {
                 onChange={(e) => setDeviceName(e.target.value)}
                 className="rounded border border-chrome-border bg-white px-2 py-1.5 outline-none focus:border-brand"
               >
+                {deviceName === '' && (
+                  <option value="" disabled>
+                    {t('dialogs.print.choosePrinter')}
+                  </option>
+                )}
                 {spec.printers.map((printer) => (
                   <option key={printer.name} value={printer.name}>
                     {printer.displayName}
