@@ -36,22 +36,22 @@ jobs:
 
       - run: npm run dist:deb
 
-      - run: mkdir out && cp release/deb/kobipdf_*_amd64.deb out/kobiPDF-Ubuntu.deb
+      - run: mkdir tryout && cp release/deb/kobipdf_*_amd64.deb tryout/kobiPDF-Ubuntu.deb
 
       - uses: actions/upload-artifact@v4
         with:
           name: kobipdf-deb
-          path: out/kobiPDF-Ubuntu.deb
+          path: tryout/kobiPDF-Ubuntu.deb
           if-no-files-found: error
 
       - name: Install
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq ./out/kobiPDF-Ubuntu.deb
+          sudo apt-get install -yq ./tryout/kobiPDF-Ubuntu.deb
           sudo apt-get install -yq xvfb openbox xdotool imagemagick x11-utils poppler-utils qpdf \
             xdg-desktop-portal xdg-desktop-portal-gtk dbus-user-session language-pack-tr fonts-dejavu-core
           sudo locale-gen tr_TR.UTF-8
-          { sysctl kernel.apparmor_restrict_unprivileged_userns; ls -l /etc/apparmor.d/kobipdf /opt/kobiPDF/chrome-sandbox; } | tee out/sandbox.txt
+          { sysctl kernel.apparmor_restrict_unprivileged_userns; ls -l /etc/apparmor.d/kobipdf /opt/kobiPDF/chrome-sandbox; } | tee tryout/sandbox.txt
 
       - name: User session, virtual screen
         run: |
@@ -75,15 +75,15 @@ jobs:
           node scripts/snap/make-test-pdfs.mjs samples && cp samples/*.pdf ~/Belgeler/
 
       - name: Try it
-        run: XDG_CURRENT_DESKTOP=GNOME bash scripts/snap/try-linux.sh deb ~/Belgeler out kobipdf
+        run: XDG_CURRENT_DESKTOP=GNOME bash scripts/snap/try-linux.sh deb ~/Belgeler tryout kobipdf
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: try-deb
           path: |
-            out
-            !out/kobiPDF-Ubuntu.deb
+            tryout
+            !tryout/kobiPDF-Ubuntu.deb
 
   release:
     if: startsWith(github.ref, 'refs/tags/ubuntu-v')
