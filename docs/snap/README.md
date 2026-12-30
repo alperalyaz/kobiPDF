@@ -52,8 +52,11 @@ güncel tutmak bu yüzden önemli.
 - Snap'in ulaşamadığı klasörler için açıklayıcı hata mesajı var.
 
 ## Yükleme (yalnız "deploy" denince)
-1. `snapcraft login` - girişi kullanıcı yapar; anahtar repoya, koda ya da sohbete yazılmaz.
-2. Önce yalnız `edge` kanalı: `snapcraft upload --release=edge kobipdf.snap`
+1. Giriş: kullanıcı `scripts/snap/store-login.py`'yi kendi terminalinde çalıştırır (`pip install craft-store` olan bir
+   Python ile). 7 gün geçerli, yalnız `kobipdf` / `edge` yetkili anahtar doğrudan GitHub Secrets'a gider; repoya, koda ya
+   da sohbete yazılmaz.
+2. `edge`'e yükleme: `snap/edge-release.txt` dosyasına başarılı "Snap package" çalışmasının numarasını (`run:`) ve
+   paketin özetini (`sha256:`) yazıp dala gönder. `Snap to edge` iş akışı tam o paketi yalnız `edge`'e yükler.
 3. Mağaza sayfası: metinler `listing-tr.md` / `listing-en.md`, ikon `snap/gui/icon.png` (512x512), görüntüler `screenshots/`.
 4. AGPL gereği yüklenen sürümün commit'ini etiketle (ör. `snap-v0.5.4`) ve etiketi herkese açık tut.
 5. Ad onaylanınca görünürlük Public, deneme sonrası `stable`.
