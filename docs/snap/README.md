@@ -60,3 +60,8 @@ güncel tutmak bu yüzden önemli.
 3. Mağaza sayfası: metinler `listing-tr.md` / `listing-en.md`, ikon `snap/gui/icon.png` (512x512), görüntüler `screenshots/`.
 4. AGPL gereği yüklenen sürümün commit'ini etiketle (ör. `snap-v0.5.4`) ve etiketi herkese açık tut.
 5. Ad onaylanınca görünürlük Public, deneme sonrası `stable`.
+
+## Mağaza görselleri
+`store-pictures/`: ortam OpenAI ile üretildi, monitördeki ekran gerçek kobiPDF görüntüsüdür.
+1. `scripts/snap/store-scenes.py` sahneleri üretir (OpenAI anahtarını sorar, kaydetmez; ücretlidir).
+2. `scripts/snap/store-compose.py` `screenshots/` içindeki gerçek ekranları ve başlıkları yerleştirir (Pillow, numpy).

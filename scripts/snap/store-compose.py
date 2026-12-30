@@ -13,6 +13,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "docs" / "snap" / "screenshots"
 W, H = 1920, 1080
+EDGE = 20
+SCREEN, TOP = 1330, 66  # width of the monitor's picture and its distance from the top
 # scene, real screen, Turkish line, English line; in store order
 PICTURES = [
     ("edit", "en-2-edit", "Teklifteki yazıyı yerinde düzeltin", "Fix the text right in your quotation"),
@@ -27,11 +29,20 @@ def font(size: int, bold: bool) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype("segoeuib.ttf" if bold else "segoeui.ttf", size)
 
 
-def cover(image: Image.Image) -> Image.Image:
-    scale = max(W / image.width, H / image.height)
-    image = image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
-    left, top = (image.width - W) // 2, (image.height - H) // 2
-    return image.crop((left, top, left + W, top + H))
+def frame(image: Image.Image) -> Image.Image:
+    """Cuts the photo so that the screen is large, and stretches it a little until the screen is 16:9."""
+    quad = corners(green(np.array(image)))
+    left, right = quad[[0, 3], 0].mean(), quad[[1, 2], 0].mean()
+    top, bottom = quad[[0, 1], 1].mean(), quad[[2, 3], 1].mean()
+    across, down = SCREEN / (right - left), SCREEN * 9 / 16 / (bottom - top)
+    if not 0.88 < across / down < 1.14:
+        raise ValueError("ekranın oranı 16:9'dan çok uzak")
+    x = min(max((left + right) / 2 * across - W / 2, 0), image.width * across - W)
+    y = min(max(top * down - TOP, 0), image.height * down - H)
+    if x < 0 or y < 0:
+        raise ValueError("fotoğraf bu yakınlaştırmaya yetmiyor")
+    box = (x / across, y / down, (x + W) / across, (y + H) / down)
+    return image.resize((W, H), Image.LANCZOS, box=box)
 
 
 def green(pixels: np.ndarray) -> np.ndarray:
@@ -44,7 +55,7 @@ def corners(mask: np.ndarray) -> np.ndarray:
     # Opening drops stray green specks before looking for the extremes.
     clean = Image.fromarray((mask * 255).astype("uint8")).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9))
     y, x = np.nonzero(np.array(clean) > 0)
-    if len(x) < W * H * 0.15:
+    if len(x) < mask.size * 0.15:
         raise ValueError("yeşil ekran bulunamadı ya da çok küçük")
     found = [np.argmin(x + y), np.argmax(x - y), np.argmax(x + y), np.argmin(x - y)]
     quad = np.array([(x[i], y[i]) for i in found], float)
@@ -55,7 +66,9 @@ def corners(mask: np.ndarray) -> np.ndarray:
 
 
 def warp(shot: Image.Image, quad: np.ndarray) -> Image.Image:
-    source = [(0, 0), (shot.width, 0), (shot.width, shot.height), (0, shot.height)]
+    source = [(EDGE, EDGE), (EDGE + shot.width, EDGE), (EDGE + shot.width, EDGE + shot.height), (EDGE, EDGE + shot.height)]
+    # The outermost pixels go on past the edge, so an uneven screen edge shows no black.
+    shot = Image.fromarray(np.pad(np.array(shot), ((EDGE, EDGE), (EDGE, EDGE), (0, 0)), "edge"))
     rows, values = [], []
     for (x, y), (u, v) in zip(quad, source):
         rows += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]
@@ -88,9 +101,9 @@ def main() -> int:
             print(f"-  {scene}: sahne yok")
             failed += 1
             continue
-        photo = cover(Image.open(path).convert("RGB"))
-        mask = green(np.array(photo))
         try:
+            photo = frame(Image.open(path).convert("RGB"))
+            mask = green(np.array(photo))
             quad = corners(mask)
         except ValueError as error:
             print(f"X  {scene}: {error}")
