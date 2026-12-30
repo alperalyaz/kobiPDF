@@ -21,6 +21,7 @@
     "build": "npm run typecheck && electron-vite build",
     "dist:win": "npm run icons && npm run build && electron-builder --win",
     "dist:linux": "npm run icons && npm run build && electron-builder --linux dir --publish never -c.directories.output=release/linux",
+    "dist:deb": "npm run icons && npm run build && electron-builder --linux deb --x64 --publish never --config electron-builder.deb.yml -c.directories.output=release/deb",
     "dist:mac": "npm run icons && npm run build && electron-builder --mac",
     "build:android": "npm run typecheck && npm run pdfjs-assets && electron-vite build --mode android",
     "android:sync": "npm run build:android && cap sync android",

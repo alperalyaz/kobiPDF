@@ -1,0 +1,107 @@
+# Builds the Ubuntu .deb, installs it on Ubuntu 24.04 and tries it with Chromium's sandbox on.
+# A pushed ubuntu-v* tag also publishes the tried package as a GitHub release; hidroteknik.si links to it.
+name: Ubuntu deb
+
+on:
+  push:
+    branches: ['bekleyen/ubuntu*']
+    tags: ['ubuntu-v*']
+    paths-ignore: ['docs/**', '**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # npm ci does not always fetch Electron's own program (see windows-store.yml).
+      - run: node node_modules/electron/install.js
+
+      - run: npm run check:fonts
+
+      - run: npm run dist:deb
+
+      - run: mkdir out && cp release/deb/kobipdf_*_amd64.deb out/kobiPDF-Ubuntu.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kobipdf-deb
+          path: out/kobiPDF-Ubuntu.deb
+          if-no-files-found: error
+
+      - name: Install
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ./out/kobiPDF-Ubuntu.deb
+          sudo apt-get install -yq xvfb openbox xdotool imagemagick x11-utils poppler-utils qpdf \
+            xdg-desktop-portal xdg-desktop-portal-gtk dbus-user-session language-pack-tr fonts-dejavu-core
+          sudo locale-gen tr_TR.UTF-8
+          { sysctl kernel.apparmor_restrict_unprivileged_userns; ls -l /etc/apparmor.d/kobipdf /opt/kobiPDF/chrome-sandbox; } | tee out/sandbox.txt
+
+      - name: User session, virtual screen
+        run: |
+          sudo loginctl enable-linger "$USER"
+          sleep 3
+          export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          echo "LANG=tr_TR.UTF-8" >> "$GITHUB_ENV"
+          mkdir -p ~/.config/xdg-desktop-portal ~/Belgeler
+          printf '[preferred]\ndefault=gtk\n' > ~/.config/xdg-desktop-portal/portals.conf
+          systemd-run --user --unit=xvfb Xvfb :99 -screen 0 1920x1080x24
+          sleep 2
+          systemctl --user set-environment DISPLAY=:99 LANG=tr_TR.UTF-8
+          systemd-run --user --unit=openbox openbox
+          systemd-run --user --unit=portal-gtk -E DISPLAY=:99 -E XDG_CURRENT_DESKTOP=GNOME /usr/libexec/xdg-desktop-portal-gtk
+          sleep 1
+          systemd-run --user --unit=portal -E DISPLAY=:99 -E XDG_CURRENT_DESKTOP=GNOME /usr/libexec/xdg-desktop-portal
+          sleep 3
+          node scripts/snap/make-test-pdfs.mjs samples && cp samples/*.pdf ~/Belgeler/
+
+      - name: Try it
+        run: XDG_CURRENT_DESKTOP=GNOME bash scripts/snap/try-linux.sh deb ~/Belgeler out kobipdf
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: try-deb
+          path: |
+            out
+            !out/kobiPDF-Ubuntu.deb
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/ubuntu-v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kobipdf-deb
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          test "$(dpkg-deb -f kobiPDF-Ubuntu.deb Version)" = "${VERSION#ubuntu-v}"
+          gh release create "$VERSION" kobiPDF-Ubuntu.deb -R "$GITHUB_REPOSITORY" --latest \
+            --title "kobiPDF ${VERSION#ubuntu-v} (Ubuntu)" \
+            --notes "Ubuntu 24.04 (64 bit) paketi: https://www.hidroteknik.si/uygulamalar/kobipdf/"

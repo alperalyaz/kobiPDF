@@ -75,6 +75,7 @@ check "still one window" test "$(xdotool search --onlyvisible --name kobiPDF | w
 
 # The way a file manager opens a PDF: through the installed desktop entry.
 desktop=/var/lib/snapd/desktop/applications/kobipdf_kobipdf.desktop
+[ -f "$desktop" ] || desktop=/usr/share/applications/kobipdf.desktop # the .deb
 if [ -f "$desktop" ]; then
   cp "$note" "$docs/Çift Tıklama.pdf"
   gio launch "$desktop" "$docs/Çift Tıklama.pdf" >> "$out/$label-app.log" 2>&1 &

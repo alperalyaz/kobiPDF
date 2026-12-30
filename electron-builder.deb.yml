@@ -1,0 +1,18 @@
+# Ubuntu .deb for direct download from hidroteknik.si (docs/deb/README.md). The snap has its own path.
+extends: electron-builder.yml
+
+# Ties the window to the menu entry of this package; package.json names the snap's.
+extraMetadata:
+  desktopName: kobipdf.desktop
+
+extraFiles:
+  - from: LICENSE
+    to: LICENSE
+
+linux:
+  target: deb
+  synopsis: Free PDF editor / Ücretsiz PDF düzenleyici
+  maintainer: Hidroteknik <noreply@hidroteknik.com.tr>
+
+deb:
+  artifactName: ${name}_${version}_${arch}.${ext}
