@@ -22,3 +22,10 @@ Handle everyday PDF work in one app: correct a date in a quotation, sign a contr
 No ads, no account, no internet: the snap has no network access at all, so your documents stay on your computer. Turkish and English interface. Open source (AGPL-3.0).
 
 For PDFs on a USB drive or outside your home folder, use Open inside the app.
+
+## Screenshots (in order, screenshots/en-*.png, 1920x1080, 5 at most)
+1. en-1-view.png - Read PDFs
+2. en-2-edit.png - Fix text in the document
+3. en-3-search.png - Search
+4. en-4-signature.png - Signature and stamp
+5. en-5-pages.png - Page tools

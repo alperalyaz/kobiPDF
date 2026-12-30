@@ -22,3 +22,10 @@ Günlük işte karşınıza çıkan PDF işlerini tek programla halledin: bir te
 Reklam yok, hesap yok, internet yok: paketin ağ izni bulunmaz, belgeleriniz bilgisayarınızda kalır. Türkçe ve İngilizce arayüz. Açık kaynak (AGPL-3.0).
 
 USB bellekteki ya da ev klasörünüzün dışındaki PDF'leri program içindeki Aç penceresinden seçin.
+
+## Ekran görüntüleri (sırasıyla, screenshots/tr-*.png, 1920x1080, en fazla 5)
+1. tr-1-view.png - PDF okuma
+2. tr-2-edit.png - Belgedeki yazıyı düzeltme
+3. tr-3-search.png - Arama
+4. tr-4-signature.png - İmza ve kaşe
+5. tr-5-pages.png - Sayfa işlemleri
